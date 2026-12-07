@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: ruff check
+        run: ruff check .
+
+  test:
+    name: pytest (ros:${{ matrix.ros_distro }})
+    # rclpy and the ROS launch packages the test suite needs aren't on PyPI, so this
+    # runs inside a ROS image instead of alongside the pip-only lint job above.
+    strategy:
+      fail-fast: false
+      matrix:
+        ros_distro: [lyrical]
+    runs-on: ubuntu-latest
+    container: ros:${{ matrix.ros_distro }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src/ugv_beast_ros2
+
+      - name: Install ROS dependencies
+        run: |
+          # Retry transient apt download failures.
+          echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
+          apt-get update && apt-get install -y --no-install-recommends \
+            python3-pip python3-yaml git \
+            ros-${{ matrix.ros_distro }}-ament-index-python \
+            ros-${{ matrix.ros_distro }}-ament-cmake-pytest \
+            ros-${{ matrix.ros_distro }}-joint-state-publisher \
+            ros-${{ matrix.ros_distro }}-robot-state-publisher \
+            ros-${{ matrix.ros_distro }}-xacro
+          pip install --break-system-packages --ignore-installed -r src/ugv_beast_ros2/requirements-dev.txt
+
+      - name: colcon build
+        run: |
+          . /opt/ros/${{ matrix.ros_distro }}/setup.sh
+          colcon build --symlink-install
+
+      - name: pytest
+        # Run launch wiring and model checks without starting any nodes.
+        run: |
+          . /opt/ros/${{ matrix.ros_distro }}/setup.sh
+          . install/setup.sh
+          pytest \
+            src/ugv_beast_ros2/beast_description/test \
+            src/ugv_beast_ros2/beast_control/test \
+            src/ugv_beast_ros2/beast_bringup/test

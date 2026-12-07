@@ -1,6 +1,16 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+  <!-- One hardware file is shared by bringup, URDF and control. -->
+  <!-- The integration layer passes hardware_config; this package owns no robot profile. -->
+  <xacro:property name="hardware" value="${xacro.load_yaml('$(arg hardware_config)')}"/>
+  <xacro:property name="has_lidar" value="${hardware.get('lidar', True)}"/>
+  <xacro:property name="has_camera" value="${hardware.get('camera', True)}"/>
+  <xacro:property name="has_camera_3d" value="${hardware.get('camera_3d', False)}"/>
+  <xacro:property name="has_pan_tilt" value="${hardware.get('pan_tilt', False)}"/>
+  <xacro:property name="has_imu" value="${hardware.get('imu', True)}"/>
+  <xacro:property name="has_rpi5" value="${hardware.get('rpi5', True)}"/>
+
   <!-- Colour properties (RGBA) -->
   <xacro:property name="light_grey_rgba" value="0.753 0.753 0.753 1.0"/>
   <xacro:property name="mid_grey_rgba" value="0.627 0.627 0.627 1.0"/>

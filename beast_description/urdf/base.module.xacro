@@ -79,6 +79,7 @@
     </link>
 
     <!-- Raspberry Pi 5 -->
+    <xacro:if value="${has_rpi5}">
     <link name="rpi5_link">
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -93,14 +94,17 @@
       <child link="rpi5_link"/>
       <origin xyz="${rpi5_base_offset_x} 0 ${rpi5_base_offset_z}" rpy="0 0 0"/>
     </joint>
+    </xacro:if>
 
     <!-- IMU frame of the Beast's sub-controller, at the base_link origin as in Waveshare's URDF -->
+    <xacro:if value="${has_imu}">
     <link name="base_imu_link"/>
     <joint name="imu_joint" type="fixed">
       <parent link="base_link"/>
       <child link="base_imu_link"/>
       <origin xyz="${imu_base_offset_x} 0 ${imu_base_offset_z}" rpy="0 0 0"/>
     </joint>
+    </xacro:if>
 
     <!-- Tracks: drive wheels (up) and rear idlers (down) -->
     <xacro:beast_wheel name="left_up" x="${wheel_up_x}" y="${wheel_up_y}" z="${wheel_up_z}"

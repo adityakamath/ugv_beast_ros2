@@ -1,0 +1,10 @@
+[tool.ruff]
+line-length = 99
+target-version = "py312"
+
+[tool.ruff.lint]
+# E, F, W only: ament_flake8's import-order plugin stays the source of truth for import order.
+select = ["E", "F", "W"]
+ignore = [
+    "E501",  # line length - not enforced here
+]

@@ -1,17 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="beast">
 
-  <!-- Optional sensors: pass lidar:=true and/or camera:=true -->
-  <xacro:arg name="lidar" default="false"/>
-  <xacro:arg name="camera" default="false"/>
-  <!-- Waveshare's pan-tilt (carries its own camera) and 3D camera box -->
-  <xacro:arg name="pan_tilt" default="false"/>
-  <xacro:arg name="camera_3d" default="false"/>
-  <xacro:property name="has_lidar" value="$(arg lidar)"/>
-  <xacro:property name="has_camera" value="$(arg camera)"/>
-  <xacro:property name="has_pan_tilt" value="$(arg pan_tilt)"/>
-  <xacro:property name="has_camera_3d" value="$(arg camera_3d)"/>
-
   <xacro:include filename="$(find beast_description)/urdf/base.common.xacro"/>
   <xacro:include filename="$(find beast_description)/urdf/base.module.xacro"/>
   <xacro:include filename="$(find beast_description)/urdf/ld06.module.xacro"/>
@@ -29,12 +18,12 @@
     <xacro:beast_ld06_module/>
   </xacro:if>
 
-  <!-- The front camera, the 3D camera and the pan-tilt camera share the front/top mounts: pick one -->
+  <!-- The front camera, the 3D camera and the pan-tilt camera share the front mount: pick one -->
   <xacro:if value="${has_camera and has_camera_3d}">
-    ${xacro.error('camera:=true and camera_3d:=true both use the front mounting points') or conflicting_sensor_options}
+    ${xacro.error('camera and camera_3d both use the front mounting points') or conflicting_hardware_options}
   </xacro:if>
   <xacro:if value="${has_camera and has_pan_tilt}">
-    ${xacro.error('camera:=true and pan_tilt:=true give two cameras: the pan-tilt carries its own') or conflicting_sensor_options}
+    ${xacro.error('camera and pan_tilt give two cameras: the pan-tilt carries its own') or conflicting_hardware_options}
   </xacro:if>
 
   <xacro:if value="${has_camera}">

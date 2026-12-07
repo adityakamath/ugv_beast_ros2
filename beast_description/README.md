@@ -1,6 +1,6 @@
 # Beast Description
 
-URDF and meshes for the Waveshare UGV Beast tracked robot with a Raspberry Pi 5, plus an optional LiDAR and an optional front camera.
+Base URDF and meshes for the Waveshare UGV Beast tracked robot with a Raspberry Pi 5, including the optional LiDAR, front camera, pan-tilt and 3D camera.
 
 ## Contents
 
@@ -8,51 +8,35 @@ URDF and meshes for the Waveshare UGV Beast tracked robot with a Raspberry Pi 5,
 |------|---------|
 | `urdf/base.urdf.xacro` | The standalone robot: a `base_footprint` root, the base module and the optional sensors |
 | `urdf/base.module.xacro` | The base's links and joints as a `beast_base_module` macro: body, Raspberry Pi 5, IMU frame and four track wheels |
-| `urdf/ld06.module.xacro` | Optional LD19/LD06/D500 LiDAR on the top-deck mounting points |
-| `urdf/front_camera.module.xacro` | Optional camera on the front mounting points, the camera from the Beast pan-tilt |
-| `urdf/pan_tilt.module.xacro` | Optional Waveshare pan-tilt on the top deck, with the camera on its tilt link |
-| `urdf/camera_3d.module.xacro` | Optional Waveshare 3D camera box on the front mounting points |
-| `urdf/base.common.xacro` | Colours and the mounting offsets of the Pi 5, IMU, wheels, LiDAR and camera |
+| `urdf/ld06.module.xacro`, `front_camera.module.xacro`, `pan_tilt.module.xacro`, `camera_3d.module.xacro` | One macro per optional assembly |
+| `urdf/base.common.xacro` | The hardware switches, colours and the mounting offsets of the Pi 5, IMU, wheels, LiDAR, camera and pan-tilt |
 | `urdf/base.urdf` | Pre-generated base URDF (no sensors) |
-| `urdf/base_lidar_camera.urdf` | Pre-generated base URDF with the LiDAR and the camera |
-| `launch/display.launch.py` | `robot_state_publisher`, joint state publisher and optional RViz for the model |
-| `rviz/view_description.rviz` | RViz configuration for the model |
-| `meshes/` | STL meshes |
+| `urdf/base_lidar_camera.urdf` | Pre-generated base URDF with the LiDAR and the front camera |
 
 ## Requirements
 
-ROS 2 with `xacro`, `robot_state_publisher`, `joint_state_publisher`, `joint_state_publisher_gui` and `rviz2`.
+ROS 2 with `xacro`.
 
 ## Running
 
-There is no launch file here. Expand the xacro yourself, for example to check the model in RViz:
+There is no launch file here. Expand the xacro yourself, for example to check the model, or let `beast_control` do it at launch. The hardware profile must be passed in:
 
 ```bash
 cd urdf
-xacro base.urdf.xacro > beast.urdf                          # base only
-xacro base.urdf.xacro lidar:=true camera:=true > beast.urdf # base with LiDAR and camera
-```
-
-To view it in RViz with sliders for the pan-tilt joints:
-
-```bash
-ros2 launch beast_description display.launch.py pan_tilt:=true use_joint_state_publisher_gui:=true use_rviz:=true
+xacro base.urdf.xacro hardware_config:=$(ros2 pkg prefix beast_bringup)/share/beast_bringup/config/hardware.yaml
 ```
 
 The pre-generated `base.urdf` and `base_lidar_camera.urdf` use `../meshes/` paths, so they load without this package installed.
 
 ## Configuration
 
-Pass these to `xacro` as `name:=value`.
+Pass these to `xacro` as `name:=value`. `beast_control` fills them in at launch.
 
 | Argument | Default | Meaning |
 |----------|---------|---------|
-| `lidar` | `false` | Add the LiDAR and its `laser_frame` |
-| `camera` | `false` | Add the front camera and its optical frame |
-| `camera_3d` | `false` | Add Waveshare's 3D camera box on the front mounting points |
-| `pan_tilt` | `false` | Add the pan-tilt with its camera |
+| `hardware_config` | required | Path to the bringup hardware profile |
 
-`camera` cannot be combined with `camera_3d` (same mount) or `pan_tilt` (it carries its own camera); xacro stops with an error. `display.launch.py` takes the same four arguments plus `use_joint_state_publisher_gui` and `use_rviz`.
+The profile switches (`lidar`, `camera`, `camera_3d`, `pan_tilt`, `imu`, `rpi5`) are listed in [`beast_bringup/config/hardware.yaml`](../beast_bringup/config/hardware.yaml); missing keys default to `true` for `lidar`, `camera`, `imu` and `rpi5`, and `false` for `camera_3d` and `pan_tilt`. `camera` cannot be combined with `camera_3d` (same mount) or `pan_tilt` (it carries its own camera); xacro stops with an error.
 
 ## Frames
 
@@ -62,10 +46,10 @@ base_footprint
     ├── rpi5_link                       ← Raspberry Pi 5
     ├── base_imu_link                   ← IMU frame, at the base_link origin
     ├── left_up_wheel_link, left_down_wheel_link, right_up_wheel_link, right_down_wheel_link
-    ├── laser_link ─ laser_frame        ← LiDAR (lidar:=true), x forward
-    ├── front_camera_link ─ front_camera_optical_frame   ← camera (camera:=true), x forward / z forward optical
-    ├── 3d_camera_link                  ← 3D camera box (camera_3d:=true)
-    └── pt_base_link ─ pt_link1 ─ pt_link2 ─ pt_camera_link   ← pan-tilt (pan_tilt:=true)
+    ├── laser_link ─ laser_frame        ← LiDAR, x forward
+    ├── front_camera_link ─ front_camera_optical_frame   ← camera, x forward / z forward optical
+    ├── 3d_camera_link                  ← 3D camera box
+    └── pt_base_link ─ pt_link1 ─ pt_link2 ─ pt_camera_link   ← pan-tilt
 ```
 
 The pan joint `pt_base_link_to_pt_link1` spans ±3.14 rad and the tilt joint `pt_link1_to_pt_link2` spans −0.523 to 1.571 rad; their effort and velocity limits are 0 (unspecified), as in Waveshare's URDF. `base_link` is 21 mm above `base_footprint`, the height of the track underside. The wheels roll about −y, so a positive velocity drives forward. The `base_link` inertia is lumped and covers the Raspberry Pi 5.
@@ -84,6 +68,34 @@ python3 test/test_urdf_xacro.py --write
 pytest test -q
 ```
 
+## Configure the robot
+
+Edit [`beast_bringup/config/hardware.yaml`](../beast_bringup/config/hardware.yaml), then launch normally:
+
+```bash
+ros2 launch beast_bringup beast.launch.py
+```
+
+That file is the single source for robot composition in bringup, control and Xacro.
+
+```yaml
+lidar: true
+camera: true
+camera_3d: false
+pan_tilt: false
+imu: true
+rpi5: true
+```
+
+| Setting | Effect |
+| --- | --- |
+| `lidar` | LD19/LD06/D500 LiDAR and its frames |
+| `camera` | Front camera, its mesh and optical frame |
+| `camera_3d` | Waveshare 3D camera box |
+| `pan_tilt` | Pan-tilt and its camera |
+| `imu` | The IMU frame |
+| `rpi5` | Raspberry Pi 5 mesh |
+
 ## Credits
 
-The body, wheel, LiDAR and camera meshes and the wheel and body geometry come from Waveshare's [ugv_ws](https://github.com/waveshareteam/ugv_ws) `ugv_description` package (Apache-2.0). The Raspberry Pi 5 mesh is a simplified board with its main connectors.
+The body, wheel, LiDAR, pan-tilt and camera meshes and the wheel, pan-tilt and body geometry come from Waveshare's [ugv_ws](https://github.com/waveshareteam/ugv_ws) `ugv_description` package (Apache-2.0). The Raspberry Pi 5 mesh is a simplified board with its main connectors.

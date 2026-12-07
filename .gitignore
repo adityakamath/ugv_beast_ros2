@@ -1,4 +1,54 @@
+# ROS 2 Build artifacts
 build/
 install/
 log/
+devel/
+.colcon/
+
+# Compiled Python
 __pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ROS
+*.dae
+CATKIN_IGNORE
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+
+# Other
+*.bag
+*.rviz
+
+# graphify
+graphify-out/
+
+# Maps — keep the maps/ directory but ignore saved map subdirectories
+lekiwi_navigation/maps/*/
+
+# Kokoro TTS model files (116 MB) — downloaded on demand by render_phrases.py,
+# not committed. See lekiwi_audio/lekiwi_audio/render_phrases.py.
+lekiwi_audio/voices/kokoro/*.onnx
+lekiwi_audio/voices/kokoro/*.bin
+
+# Local package build exclusions (any directory)
+COLCON_IGNORE
