@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Colour properties (RGBA) -->
+  <xacro:property name="light_grey_rgba" value="0.753 0.753 0.753 1.0"/>
+  <xacro:property name="mid_grey_rgba" value="0.627 0.627 0.627 1.0"/>
+  <xacro:property name="charcoal_rgba" value="0.15 0.15 0.15 1.0"/>
+  <xacro:property name="pcb_green_rgba" value="0.0 0.45 0.2 1.0"/>
+
+  <!-- base_link height above the ground: the track underside is at z=-21 mm in the base mesh -->
+  <xacro:property name="base_height" value="0.021"/>
+  <xacro:property name="base_offset_x" value="0.00046009"/>
+
+  <!-- Raspberry Pi 5 on the standoffs in the body bay, ports toward the rear; position is an estimate -->
+  <xacro:property name="rpi5_base_offset_x" value="0.005"/>
+  <xacro:property name="rpi5_base_offset_z" value="0.062"/>
+
+  <!-- IMU offsets from base_link (Waveshare places it at the origin) -->
+  <xacro:property name="imu_base_offset_x" value="0.0"/>
+  <xacro:property name="imu_base_offset_z" value="0.0"/>
+
+  <!-- Track drive and idler wheel centres from base_link -->
+  <xacro:property name="wheel_up_x" value="0.0832176"/>
+  <xacro:property name="wheel_up_y" value="0.0619110"/>
+  <xacro:property name="wheel_up_z" value="0.0261493"/>
+  <xacro:property name="wheel_down_x" value="-0.0722383"/>
+  <xacro:property name="wheel_down_y" value="0.0707110"/>
+  <xacro:property name="wheel_down_z" value="0.0356493"/>
+
+  <!-- Pan-tilt base on the top deck, behind the LiDAR -->
+  <xacro:property name="pt_base_offset_x" value="-0.0143275"/>
+  <xacro:property name="pt_base_offset_z" value="0.0973031"/>
+
+  <!-- LD19/LD06 LiDAR on the top-deck mounting points; the mesh yaw matches the mount holes -->
+  <xacro:property name="laser_base_offset_x" value="0.0443794"/>
+  <xacro:property name="laser_base_offset_z" value="0.0973031"/>
+  <xacro:property name="laser_mesh_rz" value="${pi/2}"/>
+  <xacro:property name="laser_frame_offset_z" value="0.027"/>
+
+  <!-- Camera on the front mounting points: board rear face at the mount, lens facing forward -->
+  <xacro:property name="front_camera_base_offset_x" value="0.0698749"/>
+  <xacro:property name="front_camera_base_offset_z" value="0.0792561"/>
+  <!-- Lens centre from the camera frame; the barrel sits 3.5 mm above the board centre -->
+  <xacro:property name="front_camera_lens_offset_x" value="0.0186"/>
+  <xacro:property name="front_camera_lens_offset_z" value="0.0035"/>
+
+</robot>

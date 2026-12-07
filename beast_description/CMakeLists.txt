@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.28)
+project(beast_description)
+
+find_package(ament_cmake REQUIRED)
+
+install(DIRECTORY
+  launch
+  rviz
+  urdf
+  meshes
+  DESTINATION share/${PROJECT_NAME}/
+)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_urdf_xacro test/test_urdf_xacro.py
+    TIMEOUT 60
+  )
+endif()
+
+ament_package()

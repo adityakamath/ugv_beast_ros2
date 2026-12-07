@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- One pan-tilt link: grey mesh, collision on the same mesh, Waveshare's inertia -->
+  <xacro:macro name="beast_pt_link" params="name mesh rpy:='0 0 0' com mass ixx ixy ixz iyy iyz izz">
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://beast_description/meshes/${mesh}.stl"/>
+        </geometry>
+        <material name="beast_mid_grey"><color rgba="${mid_grey_rgba}"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://beast_description/meshes/${mesh}.stl"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="${com}" rpy="${rpy}"/>
+        <mass value="${mass}"/>
+        <inertia ixx="${ixx}" ixy="${ixy}" ixz="${ixz}" iyy="${iyy}" iyz="${iyz}" izz="${izz}"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- Pan-tilt on the top deck with the camera on the tilt link. -->
+  <xacro:macro name="beast_pan_tilt_module">
+
+    <xacro:beast_pt_link name="pt_base_link" mesh="pt_base"
+      com="0.00127554 0 0.0215159" mass="0.109518"
+      ixx="3.30168e-05" ixy="0.0" ixz="-2.93138e-06" iyy="5.15810e-05" iyz="0.0" izz="4.86101e-05"/>
+    <xacro:beast_pt_link name="pt_link1" mesh="pt_link1"
+      com="-0.00338129 0 0.0176097" mass="0.00710917"
+      ixx="3.89716e-06" ixy="0.0" ixz="2.32919e-07" iyy="2.49807e-06" iyz="0.0" izz="2.60403e-06"/>
+    <xacro:beast_pt_link name="pt_link2" mesh="pt_link2"
+      com="0.0218201 0.011959 0.02" mass="0.0970496"
+      ixx="3.07158e-05" ixy="-9.60865e-07" ixz="0.0" iyy="3.74068e-05" iyz="0.0" izz="4.94992e-05"/>
+    <!-- Camera: same mesh as the fixed front camera -->
+    <xacro:beast_pt_link name="pt_camera_link" mesh="front_camera" rpy="0 ${-pi/2} ${pi/2}"
+      com="0.00630730 0 0.00095031" mass="0.00623652"
+      ixx="5.11296e-07" ixy="0.0" ixz="-4.00917e-08" iyy="3.99078e-07" iyz="0.0" izz="4.02519e-07"/>
+
+    <joint name="pt_base_link_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="pt_base_link"/>
+      <origin xyz="${pt_base_offset_x} 0 ${pt_base_offset_z}" rpy="0 0 0"/>
+    </joint>
+
+    <!-- Pan; limits as in Waveshare's URDF (effort and velocity unspecified) -->
+    <joint name="pt_base_link_to_pt_link1" type="revolute">
+      <parent link="pt_base_link"/>
+      <child link="pt_link1"/>
+      <origin xyz="0.010151 0 0.048" rpy="0 0 0"/>
+      <axis xyz="0 0 -1"/>
+      <limit lower="-3.14" upper="3.14" effort="0" velocity="0"/>
+    </joint>
+
+    <!-- Tilt -->
+    <joint name="pt_link1_to_pt_link2" type="revolute">
+      <parent link="pt_link1"/>
+      <child link="pt_link2"/>
+      <origin xyz="0 0.02 0.043003" rpy="${pi/2} 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="-0.5233333" upper="1.5707963" effort="0" velocity="0"/>
+    </joint>
+
+    <joint name="pt_link2_to_pt_camera_link" type="fixed">
+      <parent link="pt_link2"/>
+      <child link="pt_camera_link"/>
+      <origin xyz="0.0476858 -0.000568997 0.02" rpy="3.14 ${-pi/2} 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

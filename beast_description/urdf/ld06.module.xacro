@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- LD19/LD06/D500 LiDAR (same sensor) on the top-deck mounting points. -->
+  <xacro:macro name="beast_ld06_module">
+
+    <link name="laser_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 ${laser_mesh_rz}"/>
+        <geometry>
+          <mesh filename="package://beast_description/meshes/ld06_lidar.stl"/>
+        </geometry>
+        <material name="beast_charcoal"><color rgba="${charcoal_rgba}"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 ${laser_mesh_rz}"/>
+        <geometry>
+          <mesh filename="package://beast_description/meshes/ld06_lidar.stl"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0.0165546" rpy="0 0 0"/>
+        <mass value="0.0418"/>
+        <inertia ixx="8.26853e-06" ixy="0.0" ixz="0.0" iyy="8.26853e-06" iyz="0.0" izz="8.32525e-06"/>
+      </inertial>
+    </link>
+
+    <!-- Scan frame: x forward, aligned with base_link -->
+    <link name="laser_frame"/>
+
+    <joint name="laser_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="laser_link"/>
+      <origin xyz="${laser_base_offset_x} 0 ${laser_base_offset_z}" rpy="0 0 0"/>
+    </joint>
+
+    <joint name="laser_frame_joint" type="fixed">
+      <parent link="laser_link"/>
+      <child link="laser_frame"/>
+      <origin xyz="0 0 ${laser_frame_offset_z}" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

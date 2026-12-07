@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Waveshare's 3D camera placeholder box on the front mounting points. -->
+  <xacro:macro name="beast_camera_3d_module">
+
+    <link name="3d_camera_link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://beast_description/meshes/camera_3d.stl"/>
+        </geometry>
+        <material name="beast_mid_grey"><color rgba="${mid_grey_rgba}"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://beast_description/meshes/camera_3d.stl"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0.0085 0 0" rpy="0 0 0"/>
+        <mass value="0.043316"/>
+        <inertia ixx="3.27216e-05" ixy="0.0" ixz="0.0" iyy="3.87317e-06" iyz="0.0" izz="3.09348e-05"/>
+      </inertial>
+    </link>
+
+    <joint name="3d_camera_link_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="3d_camera_link"/>
+      <origin xyz="${front_camera_base_offset_x} 0 ${front_camera_base_offset_z}" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

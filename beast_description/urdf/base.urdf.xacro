@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="beast">
+
+  <!-- Optional sensors: pass lidar:=true and/or camera:=true -->
+  <xacro:arg name="lidar" default="false"/>
+  <xacro:arg name="camera" default="false"/>
+  <!-- Waveshare's pan-tilt (carries its own camera) and 3D camera box -->
+  <xacro:arg name="pan_tilt" default="false"/>
+  <xacro:arg name="camera_3d" default="false"/>
+  <xacro:property name="has_lidar" value="$(arg lidar)"/>
+  <xacro:property name="has_camera" value="$(arg camera)"/>
+  <xacro:property name="has_pan_tilt" value="$(arg pan_tilt)"/>
+  <xacro:property name="has_camera_3d" value="$(arg camera_3d)"/>
+
+  <xacro:include filename="$(find beast_description)/urdf/base.common.xacro"/>
+  <xacro:include filename="$(find beast_description)/urdf/base.module.xacro"/>
+  <xacro:include filename="$(find beast_description)/urdf/ld06.module.xacro"/>
+  <xacro:include filename="$(find beast_description)/urdf/front_camera.module.xacro"/>
+  <xacro:include filename="$(find beast_description)/urdf/pan_tilt.module.xacro"/>
+  <xacro:include filename="$(find beast_description)/urdf/camera_3d.module.xacro"/>
+
+  <!-- Standalone beast base instantiation -->
+  <link name="base_footprint"/>
+  <xacro:beast_base_module parent="base_footprint">
+    <origin xyz="${base_offset_x} 0 ${base_height}" rpy="0 0 0"/>
+  </xacro:beast_base_module>
+
+  <xacro:if value="${has_lidar}">
+    <xacro:beast_ld06_module/>
+  </xacro:if>
+
+  <!-- The front camera, the 3D camera and the pan-tilt camera share the front/top mounts: pick one -->
+  <xacro:if value="${has_camera and has_camera_3d}">
+    ${xacro.error('camera:=true and camera_3d:=true both use the front mounting points') or conflicting_sensor_options}
+  </xacro:if>
+  <xacro:if value="${has_camera and has_pan_tilt}">
+    ${xacro.error('camera:=true and pan_tilt:=true give two cameras: the pan-tilt carries its own') or conflicting_sensor_options}
+  </xacro:if>
+
+  <xacro:if value="${has_camera}">
+    <xacro:beast_front_camera_module/>
+  </xacro:if>
+
+  <xacro:if value="${has_camera_3d}">
+    <xacro:beast_camera_3d_module/>
+  </xacro:if>
+
+  <xacro:if value="${has_pan_tilt}">
+    <xacro:beast_pan_tilt_module/>
+  </xacro:if>
+
+</robot>
