@@ -1,13 +1,12 @@
-# Xbox 360 controller as joy_node reports it (the controller Waveshare's ugv_tools supports):
-# buttons A=0 B=1 X=2 Y=3 LB=4 RB=5 back=6 start=7 guide=8 L3=9 R3=10;
-# axes LX=0 LY=1 LT=2 RX=3 RY=4 RT=5 dpad-x=6 dpad-y=7.
+# Steam Deck as a generic joystick (not through Steam Input), the same mapping as lekiwi_ros2:
+# the Deck runs its own joy_node and publishes /joy, so none is started here.
 /**/joy_teleop:
   ros__parameters:
     teleop:
       type: topic
       interface_type: geometry_msgs/msg/TwistStamped
       topic_name: cmd_vel_teleop
-      deadman_buttons: [4] # LB
+      deadman_buttons: [9] # L1
       # The axis scales below are the base's speed limits [m/s, rad/s], Waveshare's own: the
       # ESP32 board enforces none. nav2.launch.py derives MPPI, behavior-server rotation and
       # velocity-smoother limits from these magnitudes. The tracks cannot move sideways, so
@@ -18,7 +17,7 @@
           scale: 0.5
           offset: 0.0
         twist-angular-z:
-          axis: 3 # Right stick horizontal
+          axis: 2 # Right stick horizontal
           scale: 1.0
           offset: 0.0
         header-frame_id:
@@ -58,7 +57,7 @@
       service_name: reset_waypoints
       service_request:
         data: true
-      buttons: [7]  # start
+      buttons: [11]  # settings
 
     # Submit the edited target, using the same one-shot SetBool pattern as reset_waypoints.
     nav2_send_goal:
@@ -67,7 +66,7 @@
       service_name: nav2_send_goal
       service_request:
         data: true
-      buttons: [10]  # R3
+      buttons: [8]  # Right joystick button
 
     # map_saver_node's service.
     save_map:
@@ -76,4 +75,4 @@
       service_name: save_map
       service_request:
         data: true
-      buttons: [6]  # back
+      buttons: [4]  # screenshot

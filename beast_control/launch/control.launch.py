@@ -68,7 +68,6 @@ def launch_setup(context):
         PythonLaunchDescriptionSource([f'{pkg_ctrl}/launch/teleop.launch.py']),
         launch_arguments={
             'use_sim_time': use_sim_time,
-            'joy': LaunchConfiguration('joy').perform(context),
             'frame_prefix': prefix,
         }.items(),
     )
@@ -98,9 +97,6 @@ def generate_launch_description():
         DeclareLaunchArgument('frame_prefix', default_value='',
                               description='TF frame prefix, e.g. robot1/ (beast.launch.py sets it '
                                           'from namespace)'),
-        DeclareLaunchArgument('joy', default_value='false',
-                              description='Launch joy_node on this device; leave false when /joy '
-                                          'is published from another device'),
         DeclareLaunchArgument('use_sim_time', default_value='false',
                               description='Use /clock from a simulator instead of system time'),
         DeclareLaunchArgument('enable_odom_tf', default_value='true',

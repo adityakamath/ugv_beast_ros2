@@ -115,12 +115,11 @@ The arguments for `beast.launch.py` (`--show-arguments` lists them all):
 | `wp_loops` | `0` | Waypoint patrol passes; `0` loops forever |
 | `use_composition` | `false` | Load the Nav2 nodes into one container |
 | `use_sim_time` | `false` | Use `/clock` from a simulator instead of system time |
-| `joy` | `false` | Start `joy_node` on this robot; leave `false` when `/joy` comes from another device |
 | `namespace` | `""` | Robot namespace, e.g. `robot1`; see [Running with a namespace](#running-with-a-namespace) |
 
 ### Driving
 
-Publish `/joy` from an Xbox 360 gamepad, or run `joy:=true` to start `joy_node` on the Beast; hold LB and use the left stick for speed and the right stick for turning. The full button map is in the [`beast_control` README](beast_control/README.md#teleoperation).
+Teleoperation uses a Steam Deck as a generic joystick, running its own `joy_node` (`ros2 run joy joy_node`, same `ROS_DOMAIN_ID`); nothing is started for it on the Beast. Hold L1 and use the left stick for speed and the right stick for turning. The full button map is in the [`beast_control` README](beast_control/README.md#teleoperation).
 
 ### Running with a namespace
 

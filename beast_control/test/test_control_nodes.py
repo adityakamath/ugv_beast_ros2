@@ -233,7 +233,7 @@ class TestBoolToggleNodeConfig:
 
 # ── CollisionToggleNode ─────────────────────────────────────────────────────
 
-_BUTTON = 5   # RB, matches collision_toggle.yaml
+_BUTTON = 10   # R1, matches collision_toggle.yaml
 
 
 def _joy(buttons):
@@ -243,12 +243,12 @@ def _joy(buttons):
 
 
 def _pressed():
-    """Joy message with button 5 pressed."""
+    """Joy message with button 10 pressed."""
     return _joy([0] * _BUTTON + [1])
 
 
 def _released():
-    """Joy message with all buttons released (including button 5)."""
+    """Joy message with all buttons released (including button 10)."""
     return _joy([0] * (_BUTTON + 1))
 
 

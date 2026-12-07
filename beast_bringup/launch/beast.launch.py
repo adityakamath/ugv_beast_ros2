@@ -55,7 +55,6 @@ def _launch_actions(context, prefix):
     hardware = load_hardware_config(hardware_config)
     fusion_mode = LaunchConfiguration('fusion_mode').perform(context)
     diagnostics = _launch_arg_as_bool(context, 'diagnostics')
-    _launch_arg_as_bool(context, 'joy')
     use_composition = LaunchConfiguration('use_composition').perform(context)
     _launch_arg_as_bool(context, 'use_composition')
     use_sim_time = LaunchConfiguration('use_sim_time').perform(context)
@@ -89,7 +88,6 @@ def _launch_actions(context, prefix):
             'hardware_config': hardware_config,
             'frame_prefix': prefix,
             'enable_odom_tf': 'false',  # the EKF publishes odom -> base_footprint
-            'joy': LaunchConfiguration('joy').perform(context),
             'use_sim_time': use_sim_time,
         }),
     ]
@@ -143,9 +141,6 @@ def generate_launch_description():
                               description='Load the Nav2 nodes into one container'),
         DeclareLaunchArgument('use_sim_time', default_value='false',
                               description='Use /clock from a simulator instead of system time'),
-        DeclareLaunchArgument('joy', default_value='false',
-                              description='Launch joy_node on this device; leave false when /joy is '
-                                          'published from another device'),
         DeclareLaunchArgument('diagnostics', default_value='true',
                               description='Run the diagnostic aggregator for the top-level status'),
         DeclareLaunchArgument('hardware_config',

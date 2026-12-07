@@ -7,7 +7,7 @@ via rcl_interfaces/srv/SetParameters; on release, re-enables it. Momentary, not 
 can't be left disabled by accident.
 
 Parameters:
-    button          int     /joy button index to watch (default: 5 = RB)
+    button          int     /joy button index to watch (default: 10 = R1)
     target_node     string  Node to call set_parameters on (default: /collision_monitor)
     parameter_name  string  Parameter to disable on press / re-enable on release
                             (default: FootprintApproach.enabled)
@@ -31,7 +31,7 @@ class CollisionToggleNode(Node):
         """Declare parameters, create the SetParameters client, and subscribe to /joy."""
         super().__init__('collision_toggle_node')
 
-        self.declare_parameter('button', 5)
+        self.declare_parameter('button', 10)
         self.declare_parameter('target_node', 'collision_monitor')
         self.declare_parameter('parameter_name', 'FootprintApproach.enabled')
 

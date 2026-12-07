@@ -50,7 +50,6 @@ jobs:
             ros-${{ matrix.ros_distro }}-diagnostic-aggregator \
             ros-${{ matrix.ros_distro }}-diagnostic-msgs \
             ros-${{ matrix.ros_distro }}-joint-state-publisher \
-            ros-${{ matrix.ros_distro }}-joy \
             ros-${{ matrix.ros_distro }}-joy-teleop \
             ros-${{ matrix.ros_distro }}-navigation2 \
             ros-${{ matrix.ros_distro }}-nav2-bringup \

@@ -42,7 +42,7 @@ def test_declares_expected_arguments():
 
     names = {a.name for a in _launch_module().generate_launch_description().entities
              if isinstance(a, DeclareLaunchArgument)}
-    assert {'frame_prefix', 'hardware_config', 'enable_odom_tf', 'joy', 'use_sim_time'} <= names
+    assert {'frame_prefix', 'hardware_config', 'enable_odom_tf', 'use_sim_time'} <= names
 
 
 def test_starts_robot_state_joint_state_esp32_and_support_nodes():
@@ -137,7 +137,10 @@ def test_frame_prefix_reaches_the_twist_switch(prefix):
     assert _parameter(_support({'frame_prefix': prefix}), 'frame_id') == f'{prefix}base_link'
 
 
-def test_teleop_include_gets_the_joy_argument():
-    actions = _setup({'hardware_config': str(_HARDWARE), 'joy': 'true'})
-    include = next(a for a in actions if type(a).__name__ == 'IncludeLaunchDescription')
-    assert dict(include.launch_arguments)['joy'] == 'true'
+def test_no_joy_argument_is_declared():
+    """The Steam Deck runs its own joy_node, so there is nothing to start here."""
+    from launch.actions import DeclareLaunchArgument
+
+    names = {a.name for a in _launch_module().generate_launch_description().entities
+             if isinstance(a, DeclareLaunchArgument)}
+    assert 'joy' not in names

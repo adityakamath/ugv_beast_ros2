@@ -56,7 +56,7 @@ def _validate_setup(package, filename, overrides):
 class TestBeastBringupArgs:
     """Checks that the top-level launch declares all expected arguments."""
 
-    EXPECTED_ARGS = ['namespace', 'hardware_config', 'fusion_mode', 'diagnostics', 'joy', 'mission', 'map_name',
+    EXPECTED_ARGS = ['namespace', 'hardware_config', 'fusion_mode', 'diagnostics', 'mission', 'map_name',
                      'wp_loops', 'use_composition', 'use_sim_time']
 
     def test_all_expected_arguments_declared(self):

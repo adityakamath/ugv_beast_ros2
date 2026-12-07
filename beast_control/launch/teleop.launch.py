@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Launch Beast's joystick teleop stack: joy_teleop (+ joy_node when running locally). Included
-unconditionally from control.launch.py - only joy_node is gated by the 'joy' argument, false by
-default when /joy is published remotely instead."""
+"""Launch Beast's joystick teleop: joy_teleop, reading /joy from the Steam Deck's own joy_node.
+Included unconditionally from control.launch.py."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
@@ -23,9 +22,8 @@ def _launch_arg_as_bool(context, name: str) -> bool:
 
 
 def launch_setup(context):
-    """Build joy_teleop (+ joy_node when 'joy' is true) for the base."""
+    """Build joy_teleop for the base."""
     use_sim_time = _launch_arg_as_bool(context, 'use_sim_time')
-    launch_joy   = _launch_arg_as_bool(context, 'joy')
 
     pkg_ctrl = FindPackageShare('beast_control').perform(context)
     prefix = LaunchConfiguration('frame_prefix').perform(context)
@@ -44,15 +42,6 @@ def launch_setup(context):
 
     actions = [teleop_node]
 
-    if launch_joy:
-        actions.append(Node(
-            package='joy',
-            executable='joy_node',
-            name='joy_node',
-            output='log',
-            parameters=[{'use_sim_time': use_sim_time}],
-        ))
-
     return actions
 
 
@@ -65,12 +54,6 @@ def generate_launch_description():
             'use_sim_time',
             default_value='false',
             description='Use /clock from a simulator instead of system time.',
-        ),
-        DeclareLaunchArgument(
-            'joy',
-            default_value='false',
-            description='Launch joy_node on this device. Set true when the joystick is connected locally; '
-                        'leave false when /joy is published from a remote device.',
         ),
     ]
 

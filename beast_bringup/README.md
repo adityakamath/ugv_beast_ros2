@@ -37,7 +37,6 @@ The arguments for `beast.launch.py` (`--show-arguments` lists them all):
 | `wp_loops` | `0` | Waypoint patrol passes; `0` loops forever |
 | `use_composition` | `false` | Load the Nav2 nodes into one container |
 | `use_sim_time` | `false` | Use `/clock` from a simulator instead of system time |
-| `joy` | `false` | Start `joy_node` on this robot; leave `false` when `/joy` comes from another device |
 | `namespace` | `""` | Robot namespace, e.g. `robot1`; nodes and topics move under `/robot1/` and TF frames get a `robot1/` prefix |
 
 ## Configuration
@@ -63,7 +62,7 @@ The LiDAR plugs into the ESP32 board, which passes it to the Pi over USB-C; it a
 
 ## Driving
 
-Publish `/joy` from a gamepad (Xbox 360 mapping) or start `joy_node` here with `joy:=true`; the button map is in the [`beast_control` README](../beast_control/README.md#teleoperation). Navigation, SLAM and the EKF values are untuned on the Beast.
+Run `joy_node` on the Steam Deck (same `ROS_DOMAIN_ID`); `/joy` is the only input. The button map is in the [`beast_control` README](../beast_control/README.md#teleoperation). Navigation, SLAM and the EKF values are untuned on the Beast.
 
 ## Tests
 

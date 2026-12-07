@@ -1,4 +1,4 @@
-"""base_teleop.yaml: the Xbox 360 mapping, with the speed limits of Waveshare's own teleop."""
+"""base_teleop.yaml: the Steam Deck mapping of lekiwi_ros2, with the speed limits of Waveshare's own teleop."""
 from pathlib import Path
 
 import yaml
@@ -12,9 +12,9 @@ def _buttons():
             if isinstance(entry, dict) and 'buttons' in entry}
 
 
-def test_drive_axes_are_the_sticks_waveshare_uses():
+def test_drive_axes_are_the_left_and_right_sticks():
     mappings = TELEOP['teleop']['axis_mappings']
-    assert mappings['twist-linear-x']['axis'] == 1 and mappings['twist-angular-z']['axis'] == 3
+    assert mappings['twist-linear-x']['axis'] == 1 and mappings['twist-angular-z']['axis'] == 2
 
 
 def test_speed_limits_are_waveshares():
@@ -27,7 +27,7 @@ def test_the_tracks_cannot_move_sideways():
 
 
 def test_a_deadman_button_is_required():
-    assert TELEOP['teleop']['deadman_buttons'] == [4]
+    assert TELEOP['teleop']['deadman_buttons'] == [9]
 
 
 def test_publishes_stamped_twists_for_the_twist_switch():
@@ -44,8 +44,8 @@ def test_buttons_are_distinct_and_free_of_the_deadman_and_collision_buttons():
     assert not reserved & set(pressed)
 
 
-def test_buttons_exist_on_an_xbox_360_pad():
-    assert all(0 <= b <= 10 for buttons in _buttons().values() for b in buttons)
+def test_buttons_exist_on_a_steam_deck():
+    assert all(0 <= b <= 11 for buttons in _buttons().values() for b in buttons)
 
 
 def test_every_toggle_service_has_a_button():

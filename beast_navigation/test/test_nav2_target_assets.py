@@ -13,13 +13,13 @@ class TestTargetAssets(unittest.TestCase):
         config = yaml.safe_load((ROOT / 'beast_control/config/base_teleop.yaml').read_text())
         commands = config['/**/joy_teleop']['ros__parameters']
         button = commands['nav2_send_goal']
-        self.assertEqual(button['buttons'], [10])
+        self.assertEqual(button['buttons'], [8])
         self.assertEqual(button['service_name'], 'nav2_send_goal')
         for field in ('type', 'interface_type', 'service_request'):
             self.assertEqual(button[field], commands['reset_waypoints'][field])
         self.assertEqual(button['service_request'], {'data': True})
         self.assertNotIn('deadman_buttons', button)
-        self.assertFalse(any(10 in command.get('buttons', [])
+        self.assertFalse(any(8 in command.get('buttons', [])
                              for name, command in commands.items() if name != 'nav2_send_goal'))
 
     def test_launch_contains_tracker_with_config_and_sim_time(self):

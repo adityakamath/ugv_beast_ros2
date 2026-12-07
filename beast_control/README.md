@@ -12,10 +12,10 @@ Control for the Beast: `esp32_node`, the interface to the ESP32 control board (d
 | `beast_control/bool_toggle_node.py` | Turns joystick button presses into on/off toggles for the emergency stop, the twist switch and the waypoint patrol |
 | `beast_control/collision_toggle_node.py` | Disables the collision monitor's predictive stop while a button is held |
 | `beast_control/control_support_node.py` | Runs the three nodes above in one process |
-| `config/base_teleop.yaml` | The `joy_teleop` mapping for an Xbox 360 controller |
+| `config/base_teleop.yaml` | The `joy_teleop` mapping for the Steam Deck |
 | `config/toggles.yaml`, `twist_switch.yaml`, `collision_toggle.yaml` | Settings of the three support nodes |
 | `launch/control.launch.py` | `esp32_node`, the support nodes, teleop, `robot_state_publisher` with the URDF from `beast_description`, and `joint_state_publisher` |
-| `launch/teleop.launch.py` | `joy_teleop`, and `joy_node` when `joy` is true |
+| `launch/teleop.launch.py` | `joy_teleop`, reading `/joy` from the Steam Deck |
 
 ## Requirements
 
@@ -34,7 +34,6 @@ ros2 launch beast_control control.launch.py
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `hardware_config` | `beast_bringup/config/hardware.yaml` | Hardware profile passed to Xacro |
-| `joy` | `false` | Start `joy_node` on this device; leave `false` when `/joy` comes from another device |
 | `use_sim_time` | `false` | Use `/clock` instead of system time |
 | `enable_odom_tf` | `true` | Broadcast `odom` → `base_footprint` from the wheel odometry; `beast_bringup` turns it off because the EKF publishes it |
 | `frame_prefix` | `""` | TF frame prefix, e.g. `robot1/`; `beast_bringup` sets it from `namespace` |
@@ -60,23 +59,23 @@ Differences from Waveshare's nodes: one node owns the port instead of two, the p
 
 ## Teleoperation
 
-`joy_teleop` maps an Xbox 360 controller, the one Waveshare's own teleop supports, to the tracks. Hold LB (the deadman button) and use the sticks:
+Teleoperation uses a **Steam Deck** as a generic joystick (not through Steam Input), as in `lekiwi_ros2`. The Deck runs its own `joy_node` (`ros2 run joy joy_node`, same `ROS_DOMAIN_ID`), so none is started here; `joy_teleop` reads its `/joy`. Hold L1 (the deadman button) and use the sticks:
 
 | Control | Action |
 |---------|--------|
 | Left stick, vertical | Forward and back, up to 0.5 m/s |
 | Right stick, horizontal | Turn, up to 1.0 rad/s |
-| LB (held) | Deadman: no motion without it |
-| RB (held) | Disable the collision monitor's predictive stop |
+| L1 (held) | Deadman: no motion without it |
+| R1 (held) | Disable the collision monitor's predictive stop |
 | B | Emergency stop on/off (`esp32_node` stops the tracks and ignores `cmd_vel`) |
 | X | Switch between teleop and Nav2 |
 | A | Start or pause the waypoint patrol |
 | Y | Record a waypoint |
-| Start | Clear the waypoints |
-| R3 (right stick press) | Send the Nav2 target as a goal |
-| Back | Save the map |
+| Settings | Clear the waypoints |
+| Right joystick button | Send the Nav2 target as a goal |
+| Screenshot | Save the map |
 
-The limits are Waveshare's (0.5 m/s, 1.0 rad/s); Waveshare's gear buttons are not carried over. The tracks cannot move sideways, so there is no strafe axis (the left stick's horizontal axis is unused). The button numbers are those of `joy_node` with the Linux `xpad` driver; another controller needs its own `config/base_teleop.yaml`.
+The limits are Waveshare's (0.5 m/s, 1.0 rad/s); Waveshare's gear buttons are not carried over. The tracks cannot move sideways, so there is no strafe axis (the left stick's horizontal axis is unused). For another gamepad, run `ros2 topic echo /joy`, note which axis or button each control changes, and edit `config/base_teleop.yaml`.
 
 ## Velocity path
 
