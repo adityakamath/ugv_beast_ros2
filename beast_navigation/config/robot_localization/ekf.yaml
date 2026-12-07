@@ -1,0 +1,61 @@
+# Wheel odometry velocities fused with the gyro yaw rate.
+/**/ekf_node:
+  ros__parameters:
+    # Filter settings
+    frequency: 30.0  # Hz
+    print_diagnostics: true  # without it the topic frequency check never counts and reports ERROR
+    sensor_timeout: 0.1  # s
+    two_d_mode: true
+
+    # Frame IDs
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+
+    # Output
+    publish_tf: true
+    predict_to_current_time: true  # publish the state at the current time, not at the last sensor update
+    publish_acceleration: false
+
+    # State indices: [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
+    # Sensor 0: wheel odometry from esp32_node (odom); velocities only, the tracks slip when turning
+    odom0: odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  false, false,
+                   false, false, true,
+                   false, false, false]
+    odom0_differential: false
+    odom0_relative: false
+    odom0_queue_size: 5
+
+    # Sensor 1: gyro from esp32_node (imu/data_raw); the raw IMU has no orientation, so only the yaw rate
+    imu0: imu/data_raw
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]
+    imu0_differential: false
+    imu0_relative: false
+    imu0_queue_size: 10
+    imu0_remove_gravitational_acceleration: false
+
+    # Process noise covariance (Q matrix), starting values from lekiwi_ros2 and not tuned on the Beast
+    # Diagonal: [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
+    process_noise_covariance: [0.05 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.05 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.06 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.03 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.03 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.06 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.025, 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.025, 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.04 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.01 , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.01 , 0.0  , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.02 , 0.0  , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.01 , 0.0  , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.01 , 0.0  ,
+                               0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.0  , 0.015]

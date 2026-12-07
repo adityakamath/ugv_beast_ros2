@@ -1,8 +1,8 @@
 # Robot hardware. Edit this file, then launch normally.
 
-lidar: true      # LD19/LD06/D500 LiDAR on the top-deck mounting points
-camera: true     # Camera from the Beast pan-tilt, fixed on the front mounting points
-camera_3d: false # Waveshare 3D camera box on the front mounting points; not together with camera
-pan_tilt: false  # Waveshare pan-tilt with its own camera; not together with camera
-imu: true        # IMU frame of the Beast's sub-controller board
-rpi5: true       # Raspberry Pi 5; false removes it for an alternative computer
+lidar: true       # LD19/LD06/D500 LiDAR on the top-deck mounting points; false skips the LiDAR driver
+camera: true      # Camera from the Beast pan-tilt, fixed on the front mounting points
+camera_3d: false  # Waveshare 3D camera box on the front mounting points; not together with camera
+pan_tilt: false   # Waveshare pan-tilt with its own camera; not together with camera
+imu: true         # IMU frame of the ESP32 control board
+rpi5: true        # Raspberry Pi 5; false removes it for an alternative computer

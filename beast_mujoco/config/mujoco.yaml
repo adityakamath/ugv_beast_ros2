@@ -1,0 +1,24 @@
+# Simulation-only approximations of the tracks; not measured on the robot.
+physics:
+  timestep: 0.002
+  integrator: implicitfast
+  iterations: 60
+drive:
+  # The tracks are a planar drive: two slides and a yaw hinge with velocity actuators. The simulation
+  # sets the slide velocities from the heading, so the robot cannot slip sideways, pitch or roll,
+  # and still collides with the scene.
+  translation:
+    velocity_gain: 20.0
+    force_limit: 40.0  # N
+  yaw:
+    velocity_gain: 10.0
+    force_limit: 10.0  # N*m
+chassis:
+  friction: [0.2, 0.005, 0.0001]
+command:
+  # Largest body velocity [vx m/s, wz rad/s] the simulation accepts and the scale of normalized actions.
+  base_velocity: [0.5, 2.0]
+lidar:
+  resolution: 360   # rays over 360 degrees, one row
+  max_range: 12.0   # m
+  min_range: 0.02   # m

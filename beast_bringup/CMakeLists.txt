@@ -19,6 +19,9 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_launch_args test/test_launch_args.py
     TIMEOUT 120
   )
+  ament_add_pytest_test(test_laser test/test_laser.py
+    TIMEOUT 60
+  )
 endif()
 
 ament_package()

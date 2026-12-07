@@ -1,0 +1,3 @@
+[submodule "modules/ldlidar_ros2"]
+	path = modules/ldlidar_ros2
+	url = https://github.com/adityakamath/ldlidar_ros2

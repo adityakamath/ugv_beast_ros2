@@ -46,19 +46,23 @@ def test_declares_expected_arguments():
 
     names = {a.name for a in _launch_module().generate_launch_description().entities
              if isinstance(a, DeclareLaunchArgument)}
-    assert {'frame_prefix', 'hardware_config'} <= names
+    assert {'frame_prefix', 'hardware_config', 'enable_odom_tf'} <= names
 
 
-def test_starts_robot_state_and_joint_state_publishers():
+def test_starts_robot_state_joint_state_and_esp32_nodes():
     actions = _setup({'hardware_config': str(_HARDWARE)})
-    assert _node_names(actions) == ['robot_state_publisher', 'joint_state_publisher']
+    assert _node_names(actions) == ['robot_state_publisher', 'joint_state_publisher', 'esp32_node']
 
 
 def _parameter(node, name):
     """A plain (non-description) parameter passed to a Node; launch_ros stores it as YAML text."""
     for params in node._Node__parameters:
+        if not isinstance(params, dict):
+            continue
         for key, value in params.items():
             if ''.join(s.text for s in key) == name:
+                if isinstance(value, (bool, int, float)):
+                    return value
                 return yaml.safe_load(''.join(s.text for s in value))
     return None
 
@@ -76,3 +80,38 @@ def test_robot_description_expands_with_the_profile(tmp_path):
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
     assert '<robot name="beast"' in result.stdout
+
+
+@pytest.mark.parametrize('prefix', ['', 'robot1/'])
+def test_frame_prefix_reaches_esp32_node(prefix):
+    esp32 = _setup({'hardware_config': str(_HARDWARE), 'frame_prefix': prefix})[2]
+    assert _parameter(esp32, 'imu_frame') == f'{prefix}base_imu_link'
+    assert _parameter(esp32, 'odom_frame') == f'{prefix}odom'
+    assert _parameter(esp32, 'base_frame') == f'{prefix}base_footprint'
+
+
+def test_esp32_config_only_sets_declared_parameters(monkeypatch):
+    """Every key in esp32.yaml is a parameter the node declares."""
+    from rclpy.parameter import Parameter
+
+    from beast_control.esp32_node import Esp32Node
+
+    monkeypatch.setattr(Esp32Node, '_open_serial', lambda self: (_ for _ in ()).throw(OSError()))
+    config = yaml.safe_load((_PKG / 'config' / 'esp32.yaml').read_text())
+    values = config['/**/esp32_node']['ros__parameters']
+    node = Esp32Node(parameter_overrides=[Parameter(k, value=v) for k, v in values.items()])
+    try:
+        assert set(values) <= set(node._parameters)
+    finally:
+        node.destroy_node()
+
+
+@pytest.mark.parametrize('value, expected', [('true', True), ('false', False), ('1', True), ('0', False)])
+def test_enable_odom_tf_reaches_esp32_node(value, expected):
+    esp32 = _setup({'hardware_config': str(_HARDWARE), 'enable_odom_tf': value})[2]
+    assert _parameter(esp32, 'publish_odom_tf') is expected
+
+
+def test_enable_odom_tf_must_be_boolean():
+    with pytest.raises(RuntimeError, match='true/false'):
+        _setup({'hardware_config': str(_HARDWARE), 'enable_odom_tf': 'sometimes'})

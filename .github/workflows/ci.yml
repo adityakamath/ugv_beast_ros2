@@ -35,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          submodules: recursive
           path: src/ugv_beast_ros2
 
       - name: Install ROS dependencies
@@ -44,16 +45,27 @@ jobs:
           apt-get update && apt-get install -y --no-install-recommends \
             python3-pip python3-yaml git \
             ros-${{ matrix.ros_distro }}-ament-index-python \
+            python3-serial \
             ros-${{ matrix.ros_distro }}-ament-cmake-pytest \
+            ros-${{ matrix.ros_distro }}-diagnostic-aggregator \
+            ros-${{ matrix.ros_distro }}-diagnostic-msgs \
             ros-${{ matrix.ros_distro }}-joint-state-publisher \
+            ros-${{ matrix.ros_distro }}-robot-localization \
             ros-${{ matrix.ros_distro }}-robot-state-publisher \
+            ros-${{ matrix.ros_distro }}-tf2-ros \
             ros-${{ matrix.ros_distro }}-xacro
           pip install --break-system-packages --ignore-installed -r src/ugv_beast_ros2/requirements-dev.txt
+          pip install --break-system-packages --ignore-installed -r src/ugv_beast_ros2/beast_mujoco/requirements.txt
 
       - name: colcon build
+        # --packages-ignore is required: beast_bringup's package.xml declares ldlidar_ros2 as a
+        # dependency, and colcon discovers it on disk through its submodule even with
+        # --packages-select, then fails trying to source its (never-built) install output.
         run: |
           . /opt/ros/${{ matrix.ros_distro }}/setup.sh
-          colcon build --symlink-install
+          colcon build --symlink-install \
+            --packages-select beast_description beast_control beast_mujoco beast_navigation beast_bringup \
+            --packages-ignore ldlidar_ros2
 
       - name: pytest
         # Run launch wiring and model checks without starting any nodes.
@@ -63,4 +75,6 @@ jobs:
           pytest \
             src/ugv_beast_ros2/beast_description/test \
             src/ugv_beast_ros2/beast_control/test \
+            src/ugv_beast_ros2/beast_mujoco/test \
+            src/ugv_beast_ros2/beast_navigation/test \
             src/ugv_beast_ros2/beast_bringup/test

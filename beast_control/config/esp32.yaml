@@ -1,0 +1,16 @@
+/**/esp32_node:
+  ros__parameters:
+    port: /dev/ttyAMA0
+    baudrate: 115200
+    track_width: 0.175  # meters
+    cmd_timeout: 0.5  # seconds without cmd_vel before the tracks are stopped
+    min_angular_velocity: 0.0  # rad/s, applied when turning in place; 0.0 disables it
+    publish_odom_tf: false  # beast_bringup turns it on when no EKF publishes odom -> base_footprint
+    battery_warn_voltage: 10.0  # V, 3S Li-ion pack
+    battery_error_voltage: 9.0  # V
+    pan_joint: pt_base_link_to_pt_link1
+    tilt_joint: pt_link1_to_pt_link2
+    pan_tilt_speed: 600
+    pan_limit_deg: 180.0
+    tilt_min_deg: -30.0
+    tilt_max_deg: 90.0

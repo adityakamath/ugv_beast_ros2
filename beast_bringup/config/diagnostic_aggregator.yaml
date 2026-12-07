@@ -1,0 +1,16 @@
+# diagnostic_aggregator config for the top-level "is the whole stack alive" view.
+#
+# GenericAnalyzer matches only against DiagnosticStatus.name, so each source's name must start
+# with the string below:
+#   esp32_node (beast_control)  -> "ESP32: serial", "ESP32: battery"
+#
+# Loaded by aggregator_node, run under the node name "analyzers" (see beast.launch.py) -
+# the top-level "analyzers" key here must match that node name.
+/**/analyzers:
+  ros__parameters:
+    path: Beast
+    control_board:
+      type: diagnostic_aggregator/GenericAnalyzer
+      path: Control board
+      startswith: ['ESP32:']
+      timeout: 5.0
