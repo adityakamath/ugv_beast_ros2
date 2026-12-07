@@ -1,6 +1,6 @@
 # Beast Bringup
 
-Top-level launch for the Beast: it validates the hardware profile and brings up the control board interface, the EKF, the LiDAR and the diagnostics, in a namespace if one is set.
+Top-level launch for the Beast: it validates the hardware profile and brings up the control board interface, joystick teleoperation, localization (EKF), SLAM and Nav2, the LiDAR and the diagnostics, in a namespace if one is set.
 
 ## Contents
 
@@ -32,6 +32,12 @@ The arguments for `beast.launch.py` (`--show-arguments` lists them all):
 | `hardware_config` | `beast_bringup/config/hardware.yaml` | Hardware profile; edit the default file or select another YAML |
 | `fusion_mode` | `base` | EKF inputs: `base` (wheel odometry + gyro) or `odom` (wheel odometry only; required when `imu` is `false`) |
 | `diagnostics` | `true` | Run the diagnostic aggregator (`/diagnostics_agg`) |
+| `mission` | `""` | Navigation: `map` (static map, no localization), `slam` or `amcl`; empty picks `slam` without `map_name`, `amcl` with it. With a LiDAR only |
+| `map_name` | `""` | Subdirectory of `beast_navigation/maps/` to load |
+| `wp_loops` | `0` | Waypoint patrol passes; `0` loops forever |
+| `use_composition` | `false` | Load the Nav2 nodes into one container |
+| `use_sim_time` | `false` | Use `/clock` from a simulator instead of system time |
+| `joy` | `false` | Start `joy_node` on this robot; leave `false` when `/joy` comes from another device |
 | `namespace` | `""` | Robot namespace, e.g. `robot1`; nodes and topics move under `/robot1/` and TF frames get a `robot1/` prefix |
 
 ## Configuration
@@ -51,9 +57,13 @@ Missing keys use the defaults; unknown keys and non-boolean values stop the laun
 
 ## How it works
 
-`beast.launch.py` checks the profile, `fusion_mode`, `diagnostics` and the `namespace` (a valid ROS name) before anything starts. Inside the namespace it then includes `beast_control`'s `control.launch.py` (with the odometry transform off), `beast_navigation`'s `ekf.launch.py`, the LiDAR launch if `lidar` is on, and the diagnostic aggregator, passing the profile and a TF frame prefix (`robot1/` for `namespace:=robot1`, empty otherwise).
+`beast.launch.py` checks the profile, `fusion_mode`, `diagnostics` and the `namespace` (a valid ROS name) before anything starts. Inside the namespace it then includes `beast_control`'s `control.launch.py` (with the odometry transform off). With a LiDAR it adds the LiDAR launch and `beast_navigation`'s `navigation.launch.py` (EKF, SLAM or AMCL, Nav2); without one it adds only the EKF, and teleoperation drives the base directly. The diagnostic aggregator runs when `diagnostics` is on, passing the profile and a TF frame prefix (`robot1/` for `namespace:=robot1`, empty otherwise).
 
 The LiDAR plugs into the ESP32 board, which passes it to the Pi over USB-C; it appears as `/dev/ttyACM0`. No udev rule is shipped; add one if other USB serial devices make that name ambiguous.
+
+## Driving
+
+Publish `/joy` from a gamepad (Xbox 360 mapping) or start `joy_node` here with `joy:=true`; the button map is in the [`beast_control` README](../beast_control/README.md#teleoperation). Navigation, SLAM and the EKF values are untuned on the Beast.
 
 ## Tests
 

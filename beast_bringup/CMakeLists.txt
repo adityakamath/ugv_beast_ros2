@@ -22,6 +22,12 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_laser test/test_laser.py
     TIMEOUT 60
   )
+  ament_add_pytest_test(test_hardware_profile test/test_hardware_profile.py
+    TIMEOUT 60
+  )
+  ament_add_pytest_test(test_namespacing test/test_namespacing.py
+    TIMEOUT 120
+  )
 endif()
 
 ament_package()

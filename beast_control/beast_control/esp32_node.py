@@ -7,6 +7,7 @@ frames with the IMU, the wheel encoders and the battery voltage.
 
 Subscribes:
     cmd_vel          geometry_msgs/TwistStamped      Track velocity (linear.x, angular.z)
+    emergency_stop   std_srvs/SetBool (service)      true stops the tracks and ignores cmd_vel until false
     pan_tilt/command sensor_msgs/JointState          Pan and tilt positions in rad, by joint name
     led_ctrl         std_msgs/Float32MultiArray      [IO4, IO5] LED levels
 
@@ -43,9 +44,13 @@ import serial
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from geometry_msgs.msg import TransformStamped, TwistStamped
 from nav_msgs.msg import Odometry
+from rclpy._rclpy_pybind11.service_introspection import ServiceIntrospectionState
+from rclpy.duration import Duration
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, LivelinessPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import BatteryState, Imu, JointState, MagneticField
 from std_msgs.msg import Float32MultiArray
+from std_srvs.srv import SetBool
 from tf2_ros import TransformBroadcaster
 
 FEEDBACK = 1001
@@ -61,6 +66,15 @@ CM_TO_M = 0.01
 CENTIVOLT = 0.01
 RECONNECT_S = 1.0
 FEEDBACK_STALE_S = 1.0
+
+# Late joiners (bool_toggle_node) learn the emergency stop state from the service's cached last event
+STATE_SERVICE_QOS = QoSProfile(
+    depth=2,
+    reliability=ReliabilityPolicy.RELIABLE,
+    durability=DurabilityPolicy.TRANSIENT_LOCAL,
+    liveliness=LivelinessPolicy.AUTOMATIC,
+    liveliness_lease_duration=Duration(seconds=1),
+)
 
 
 def parse_feedback(line):
@@ -131,6 +145,7 @@ class Esp32Node(Node):
         self._last_cmd = None
         self._moving = False
         self._last_feedback = None
+        self._estopped = False
         self._voltage = None
 
         self._imu_pub = self.create_publisher(Imu, 'imu/data_raw', 10)
@@ -143,6 +158,9 @@ class Esp32Node(Node):
         self.create_subscription(TwistStamped, 'cmd_vel', self._cmd_vel_cb, 10)
         self.create_subscription(JointState, 'pan_tilt/command', self._pan_tilt_cb, 10)
         self.create_subscription(Float32MultiArray, 'led_ctrl', self._led_cb, 10)
+        self._estop_srv = self.create_service(SetBool, 'emergency_stop', self._estop_cb)
+        self._estop_srv.configure_introspection(
+            self.get_clock(), STATE_SERVICE_QOS, ServiceIntrospectionState.CONTENTS)
         self.create_timer(0.1, self._watchdog)
         self.create_timer(1.0, self._publish_diagnostics)
 
@@ -298,13 +316,32 @@ class Esp32Node(Node):
             battery.level, battery.message = DiagnosticStatus.OK, 'Battery OK'
         battery.values = [KeyValue(key='voltage_v', value='' if self._voltage is None else f'{self._voltage:.2f}')]
 
-        message = DiagnosticArray(status=[link, battery])
+        stop = DiagnosticStatus(name='ESP32: emergency stop', hardware_id=port)
+        if self._estopped:
+            stop.level, stop.message = DiagnosticStatus.WARN, 'Engaged: cmd_vel is ignored'
+        else:
+            stop.level, stop.message = DiagnosticStatus.OK, 'Released'
+
+        message = DiagnosticArray(status=[link, battery, stop])
         message.header.stamp = self.get_clock().now().to_msg()
         self._diagnostics_pub.publish(message)
 
     # -- commands ------------------------------------------------------------
 
+    def _estop_cb(self, request, response):
+        """Engage or release the emergency stop; engaging stops the tracks at once."""
+        self._estopped = request.data
+        self._moving = False
+        if self._estopped:
+            self._send({'T': CMD_VEL, 'X': 0.0, 'Z': 0.0})
+        response.success = True
+        response.message = 'Emergency stop engaged' if self._estopped else 'Emergency stop released'
+        self.get_logger().warning(response.message)
+        return response
+
     def _cmd_vel_cb(self, msg):
+        if self._estopped:
+            return
         linear, angular = msg.twist.linear.x, msg.twist.angular.z
         if linear == 0.0 and angular != 0.0 and abs(angular) < self._min_angular:
             angular = math.copysign(self._min_angular, angular)

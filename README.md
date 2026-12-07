@@ -52,10 +52,10 @@ are rejected. For another profile, use `hardware_config:=/path/to/hardware.yaml`
 | Package | Purpose |
 |---------|---------|
 | [`beast_bringup`](beast_bringup/README.md) | Top-level launch file that brings up the whole system, the LiDAR launch, the diagnostics config and the hardware profile |
-| [`beast_control`](beast_control/README.md) | `esp32_node`, the interface to the ESP32 control board (no `ros2_control`), and robot state publishing from the URDF |
+| [`beast_control`](beast_control/README.md) | `esp32_node`, the interface to the ESP32 control board (no `ros2_control`), joystick teleoperation, the emergency stop and robot state publishing from the URDF |
 | [`beast_description`](beast_description/README.md) | URDF models and meshes for the tracked base |
 | [`beast_mujoco`](beast_mujoco/README.md) | MuJoCo model built from the URDF, and a standalone simulation without ROS |
-| [`beast_navigation`](beast_navigation/README.md) | The `robot_localization` EKF; Nav2 and SLAM are not implemented yet |
+| [`beast_navigation`](beast_navigation/README.md) | The `robot_localization` EKF, SLAM Toolbox and Nav2 for the differential drive (untuned) |
 | [`modules/ldlidar_ros2`](https://github.com/adityakamath/ldlidar_ros2) | LD19/LD06 LiDAR driver (git submodule) |
 
 ## Hardware
@@ -110,7 +110,17 @@ The arguments for `beast.launch.py` (`--show-arguments` lists them all):
 | `hardware_config` | `beast_bringup/config/hardware.yaml` | Hardware profile; edit the default file or select another YAML |
 | `fusion_mode` | `base` | EKF inputs: `base` (wheel odometry + gyro) or `odom` (wheel odometry only; required when `imu` is `false`) |
 | `diagnostics` | `true` | Run the diagnostic aggregator that summarizes the control board and battery |
+| `mission` | `""` | Navigation: `map` (static map, no localization), `slam` or `amcl`; empty picks `slam` without `map_name`, `amcl` with it. With a LiDAR only |
+| `map_name` | `""` | Subdirectory of `beast_navigation/maps/` to load |
+| `wp_loops` | `0` | Waypoint patrol passes; `0` loops forever |
+| `use_composition` | `false` | Load the Nav2 nodes into one container |
+| `use_sim_time` | `false` | Use `/clock` from a simulator instead of system time |
+| `joy` | `false` | Start `joy_node` on this robot; leave `false` when `/joy` comes from another device |
 | `namespace` | `""` | Robot namespace, e.g. `robot1`; see [Running with a namespace](#running-with-a-namespace) |
+
+### Driving
+
+Publish `/joy` from an Xbox 360 gamepad, or run `joy:=true` to start `joy_node` on the Beast; hold LB and use the left stick for speed and the right stick for turning. The full button map is in the [`beast_control` README](beast_control/README.md#teleoperation).
 
 ### Running with a namespace
 
@@ -125,6 +135,8 @@ Every node and topic moves under `/robot1/` (`/robot1/robot_description`, `/robo
 | To do this | Look here |
 |------------|-----------|
 | Change the launch or add a launch argument | `beast_bringup/launch/beast.launch.py` (includes `beast_control/launch/control.launch.py`, `beast_navigation/launch/ekf.launch.py` and `beast_bringup/launch/laser.launch.py`) |
+| Change the teleoperation buttons or the velocity path | `beast_control/config/base_teleop.yaml`, `twist_switch.yaml` and `beast_control/launch/` |
+| Change SLAM, Nav2 or the EKF | `beast_navigation/config/` and `beast_navigation/launch/` |
 | Change the ESP32 interface | `beast_control/beast_control/esp32_node.py` and `beast_control/config/esp32.yaml` |
 | Change the simulation | `beast_mujoco/beast_mujoco/` and `beast_mujoco/config/mujoco.yaml`; regenerate `mjcf/beast_base.xml` (below) |
 | Change the robot model | `beast_description/urdf/` (`base.urdf.xacro`, `base.module.xacro`, the per-sensor `*.module.xacro` files, `base.common.xacro`) |

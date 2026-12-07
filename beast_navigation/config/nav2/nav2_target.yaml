@@ -1,0 +1,14 @@
+/**/nav2_target_node:
+  ros__parameters:
+    map_frame: map
+    base_frame: base_footprint
+    target_frame: nav2_target
+    teleop_topic: cmd_vel_teleop
+    mode_service: twist_switch
+    publish_rate: 15.0
+    command_timeout: 0.2
+    max_dt: 0.1
+    translation_scale: 0.8
+    rotation_scale: 1.6
+    marker_scale: 0.05
+    marker_color: [0.0, 1.0, 0.4, 0.9]

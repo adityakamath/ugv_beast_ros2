@@ -3,7 +3,7 @@
 <package format="3">
   <name>beast_control</name>
   <version>0.1.0</version>
-  <description>Control for the Waveshare UGV Beast: ESP32 control board interface and robot state</description>
+  <description>Control for the Waveshare UGV Beast: ESP32 control board interface, teleoperation and robot state</description>
   <author email="adityakamath@live.com">Aditya Kamath</author>
   <maintainer email="adityakamath@live.com">Aditya Kamath (Kamath Robotics)</maintainer>
   <license>Apache-2.0</license>
@@ -19,6 +19,7 @@
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>joint_state_publisher</exec_depend>
   <exec_depend>beast_description</exec_depend>
+  <exec_depend>beast_mujoco</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>diagnostic_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
@@ -28,6 +29,11 @@
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>xacro</exec_depend>
   <exec_depend>python3-serial</exec_depend>
+  <exec_depend>joy</exec_depend>
+  <exec_depend>joy_teleop</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>service_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
 
   <test_depend>python3-pytest</test_depend>

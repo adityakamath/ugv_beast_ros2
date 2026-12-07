@@ -8,7 +8,7 @@ from ament_index_python.packages import get_package_share_directory
 from beast_mujoco.hardware_config import load_hardware_config
 from launch import LaunchDescription
 from launch.actions import (
-    DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction)
+    DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction, SetLaunchConfiguration)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node, PushRosNamespace
@@ -44,6 +44,7 @@ def launch_setup(context):
     frame_prefix = os.path.join(namespace, '')
     return [GroupAction([
         PushRosNamespace(namespace),
+        SetLaunchConfiguration('frame_prefix', frame_prefix),
         *_launch_actions(context, frame_prefix),
     ])]
 
@@ -54,6 +55,17 @@ def _launch_actions(context, prefix):
     hardware = load_hardware_config(hardware_config)
     fusion_mode = LaunchConfiguration('fusion_mode').perform(context)
     diagnostics = _launch_arg_as_bool(context, 'diagnostics')
+    _launch_arg_as_bool(context, 'joy')
+    use_composition = LaunchConfiguration('use_composition').perform(context)
+    _launch_arg_as_bool(context, 'use_composition')
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context)
+    _launch_arg_as_bool(context, 'use_sim_time')
+    mission = LaunchConfiguration('mission').perform(context)
+    map_name = LaunchConfiguration('map_name').perform(context)
+    wp_loops = LaunchConfiguration('wp_loops').perform(context)
+    if not wp_loops.strip().isdigit():
+        raise RuntimeError(
+            f"[beast.launch.py] Launch argument 'wp_loops' must be a non-negative integer, got {wp_loops!r}.")
 
     if not hardware['imu'] and fusion_mode == 'base':
         raise RuntimeError(
@@ -62,6 +74,8 @@ def _launch_actions(context, prefix):
     # Checked here, before any process starts
     navigation = os.path.join(get_package_share_directory('beast_navigation'), 'launch')
     _load_launch_file(os.path.join(navigation, 'ekf.launch.py')).ekf_config(fusion_mode)
+    if hardware['lidar']:
+        _load_launch_file(os.path.join(navigation, 'slam.launch.py')).check_mission(mission, map_name)
 
     def include(package, path, arguments):
         return IncludeLaunchDescription(
@@ -75,11 +89,26 @@ def _launch_actions(context, prefix):
             'hardware_config': hardware_config,
             'frame_prefix': prefix,
             'enable_odom_tf': 'false',  # the EKF publishes odom -> base_footprint
+            'joy': LaunchConfiguration('joy').perform(context),
+            'use_sim_time': use_sim_time,
         }),
-        include('beast_navigation', 'ekf.launch.py', {'fusion_mode': fusion_mode, 'frame_prefix': prefix}),
     ]
     if hardware['lidar']:
+        actions.append(include('beast_navigation', 'navigation.launch.py', {
+            'fusion_mode': fusion_mode,
+            'mission': mission,
+            'map_name': map_name,
+            'use_sim_time': use_sim_time,
+            'diagnostics': str(diagnostics).lower(),
+            'wp_loops': wp_loops,
+            'use_composition': use_composition,
+            'frame_prefix': prefix,
+        }))
         actions.append(include('beast_bringup', 'laser.launch.py', {'frame_prefix': prefix}))
+    else:
+        # SLAM, Nav2 and the collision monitor need /scan; only the odometry EKF runs.
+        actions.append(include('beast_navigation', 'ekf.launch.py', {
+            'fusion_mode': fusion_mode, 'use_sim_time': use_sim_time, 'frame_prefix': prefix}))
 
     if diagnostics:
         analyzer_file = os.path.join(
@@ -103,6 +132,20 @@ def generate_launch_description():
         DeclareLaunchArgument('fusion_mode', default_value='base',
                               description='EKF inputs: base (wheel odometry + gyro) or odom '
                                           '(wheel odometry only; required when imu is false)'),
+        DeclareLaunchArgument('mission', default_value='',
+                              description='Navigation mission: map, slam or amcl; empty picks one from '
+                                          'map_name. See beast_navigation/launch/slam.launch.py'),
+        DeclareLaunchArgument('map_name', default_value='',
+                              description='Subdirectory of beast_navigation/maps/ to load'),
+        DeclareLaunchArgument('wp_loops', default_value='0',
+                              description='Waypoint patrol passes; 0 loops forever'),
+        DeclareLaunchArgument('use_composition', default_value='false',
+                              description='Load the Nav2 nodes into one container'),
+        DeclareLaunchArgument('use_sim_time', default_value='false',
+                              description='Use /clock from a simulator instead of system time'),
+        DeclareLaunchArgument('joy', default_value='false',
+                              description='Launch joy_node on this device; leave false when /joy is '
+                                          'published from another device'),
         DeclareLaunchArgument('diagnostics', default_value='true',
                               description='Run the diagnostic aggregator for the top-level status'),
         DeclareLaunchArgument('hardware_config',

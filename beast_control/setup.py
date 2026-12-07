@@ -25,6 +25,10 @@ setup(
     entry_points={
         'console_scripts': [
             'esp32_node = beast_control.esp32_node:main',
+            'twist_switch_node = beast_control.twist_switch_node:main',
+            'bool_toggle_node = beast_control.bool_toggle_node:main',
+            'collision_toggle_node = beast_control.collision_toggle_node:main',
+            'control_support_node = beast_control.control_support_node:main',
         ],
     },
 )

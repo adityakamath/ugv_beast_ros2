@@ -8,7 +8,14 @@ Control for the Beast: `esp32_node`, the interface to the ESP32 control board (d
 |------|---------|
 | `beast_control/esp32_node.py` | The node that talks to the ESP32 control board over a serial port |
 | `config/esp32.yaml` | Serial port, track width, command timeout, battery levels, pan-tilt limits |
-| `launch/control.launch.py` | `esp32_node`, `robot_state_publisher` with the URDF from `beast_description`, and `joint_state_publisher` |
+| `beast_control/twist_switch_node.py` | Forwards teleop or Nav2 velocity commands, whichever is selected, to the safety path |
+| `beast_control/bool_toggle_node.py` | Turns joystick button presses into on/off toggles for the emergency stop, the twist switch and the waypoint patrol |
+| `beast_control/collision_toggle_node.py` | Disables the collision monitor's predictive stop while a button is held |
+| `beast_control/control_support_node.py` | Runs the three nodes above in one process |
+| `config/base_teleop.yaml` | The `joy_teleop` mapping for an Xbox 360 controller |
+| `config/toggles.yaml`, `twist_switch.yaml`, `collision_toggle.yaml` | Settings of the three support nodes |
+| `launch/control.launch.py` | `esp32_node`, the support nodes, teleop, `robot_state_publisher` with the URDF from `beast_description`, and `joint_state_publisher` |
+| `launch/teleop.launch.py` | `joy_teleop`, and `joy_node` when `joy` is true |
 
 ## Requirements
 
@@ -27,6 +34,8 @@ ros2 launch beast_control control.launch.py
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `hardware_config` | `beast_bringup/config/hardware.yaml` | Hardware profile passed to Xacro |
+| `joy` | `false` | Start `joy_node` on this device; leave `false` when `/joy` comes from another device |
+| `use_sim_time` | `false` | Use `/clock` instead of system time |
 | `enable_odom_tf` | `true` | Broadcast `odom` → `base_footprint` from the wheel odometry; `beast_bringup` turns it off because the EKF publishes it |
 | `frame_prefix` | `""` | TF frame prefix, e.g. `robot1/`; `beast_bringup` sets it from `namespace` |
 
@@ -48,6 +57,40 @@ The board takes one JSON object per line over `/dev/ttyAMA0` at 115200 baud and 
 The tracks stop when no `cmd_vel` arrives for `cmd_timeout` seconds and when the node shuts down. If the port cannot be opened or is lost, the node keeps retrying every second.
 
 Differences from Waveshare's nodes: one node owns the port instead of two, the port and speed are parameters, feedback is read in its own thread, odometry is integrated here with a `track_width` parameter, and `cmd_vel` is `TwistStamped`. The minimum turning speed Waveshare applies to in-place turns is the `min_angular_velocity` parameter, off by default.
+
+## Teleoperation
+
+`joy_teleop` maps an Xbox 360 controller, the one Waveshare's own teleop supports, to the tracks. Hold LB (the deadman button) and use the sticks:
+
+| Control | Action |
+|---------|--------|
+| Left stick, vertical | Forward and back, up to 0.5 m/s |
+| Right stick, horizontal | Turn, up to 1.0 rad/s |
+| LB (held) | Deadman: no motion without it |
+| RB (held) | Disable the collision monitor's predictive stop |
+| B | Emergency stop on/off (`esp32_node` stops the tracks and ignores `cmd_vel`) |
+| X | Switch between teleop and Nav2 |
+| A | Start or pause the waypoint patrol |
+| Y | Record a waypoint |
+| Start | Clear the waypoints |
+| R3 (right stick press) | Send the Nav2 target as a goal |
+| Back | Save the map |
+
+The limits are Waveshare's (0.5 m/s, 1.0 rad/s); Waveshare's gear buttons are not carried over. The tracks cannot move sideways, so there is no strafe axis (the left stick's horizontal axis is unused). The button numbers are those of `joy_node` with the Linux `xpad` driver; another controller needs its own `config/base_teleop.yaml`.
+
+## Velocity path
+
+Commands pass through the same chain as in `lekiwi_ros2`:
+
+```mermaid
+flowchart LR
+    J["joy_teleop"] -->|"/cmd_vel_teleop"| TS["twist_switch_node"]
+    N["Nav2 velocity smoother"] -->|"/cmd_vel_smoothed"| TS
+    TS -->|"/cmd_vel_presafety"| CM["collision monitor<br/>(beast_navigation)"]
+    CM -->|"/cmd_vel"| ES["esp32_node"]
+```
+
+Without a LiDAR there is no collision monitor, so the twist switch publishes `/cmd_vel` directly. The emergency stop sits in `esp32_node` itself, so it holds whatever feeds `/cmd_vel`.
 
 ## How it works
 

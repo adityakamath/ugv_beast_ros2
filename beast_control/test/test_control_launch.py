@@ -37,21 +37,19 @@ def _setup(overrides):
     return module.launch_setup(context)
 
 
-def _node_names(actions):
-    return [a.node_executable for a in actions]
-
-
 def test_declares_expected_arguments():
     from launch.actions import DeclareLaunchArgument
 
     names = {a.name for a in _launch_module().generate_launch_description().entities
              if isinstance(a, DeclareLaunchArgument)}
-    assert {'frame_prefix', 'hardware_config', 'enable_odom_tf'} <= names
+    assert {'frame_prefix', 'hardware_config', 'enable_odom_tf', 'joy', 'use_sim_time'} <= names
 
 
-def test_starts_robot_state_joint_state_and_esp32_nodes():
+def test_starts_robot_state_joint_state_esp32_and_support_nodes():
     actions = _setup({'hardware_config': str(_HARDWARE)})
-    assert _node_names(actions) == ['robot_state_publisher', 'joint_state_publisher', 'esp32_node']
+    names = [getattr(a, 'node_executable', 'include') for a in actions]
+    assert names == ['robot_state_publisher', 'joint_state_publisher', 'esp32_node', 'include',
+                     'control_support_node']
 
 
 def _parameter(node, name):
@@ -115,3 +113,31 @@ def test_enable_odom_tf_reaches_esp32_node(value, expected):
 def test_enable_odom_tf_must_be_boolean():
     with pytest.raises(RuntimeError, match='true/false'):
         _setup({'hardware_config': str(_HARDWARE), 'enable_odom_tf': 'sometimes'})
+
+
+def _support(overrides):
+    actions = _setup({'hardware_config': str(_HARDWARE), **overrides})
+    return next(a for a in actions if getattr(a, 'node_executable', '') == 'control_support_node')
+
+
+def test_commands_go_through_the_collision_monitor_with_a_lidar():
+    assert _parameter(_support({}), 'output_topic') is None  # twist_switch.yaml: cmd_vel_presafety
+
+
+def test_commands_go_straight_to_the_tracks_without_a_lidar(tmp_path):
+    hardware = tmp_path / 'hardware.yaml'
+    hardware.write_text('lidar: false\n')
+    actions = _setup({'hardware_config': str(hardware)})
+    support = next(a for a in actions if getattr(a, 'node_executable', '') == 'control_support_node')
+    assert _parameter(support, 'output_topic') == 'cmd_vel'
+
+
+@pytest.mark.parametrize('prefix', ['', 'robot1/'])
+def test_frame_prefix_reaches_the_twist_switch(prefix):
+    assert _parameter(_support({'frame_prefix': prefix}), 'frame_id') == f'{prefix}base_link'
+
+
+def test_teleop_include_gets_the_joy_argument():
+    actions = _setup({'hardware_config': str(_HARDWARE), 'joy': 'true'})
+    include = next(a for a in actions if type(a).__name__ == 'IncludeLaunchDescription')
+    assert dict(include.launch_arguments)['joy'] == 'true'

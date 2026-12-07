@@ -56,7 +56,8 @@ def _validate_setup(package, filename, overrides):
 class TestBeastBringupArgs:
     """Checks that the top-level launch declares all expected arguments."""
 
-    EXPECTED_ARGS = ['namespace', 'hardware_config', 'fusion_mode', 'diagnostics']
+    EXPECTED_ARGS = ['namespace', 'hardware_config', 'fusion_mode', 'diagnostics', 'joy', 'mission', 'map_name',
+                     'wp_loops', 'use_composition', 'use_sim_time']
 
     def test_all_expected_arguments_declared(self):
         out, rc = _show_arguments('beast_bringup', 'beast.launch.py')
@@ -83,7 +84,7 @@ class TestHardwareProfile:
 
     def test_valid_profile_includes_control_and_laser(self, tmp_path):
         actions = self._setup(tmp_path, 'lidar: true\ncamera: false\n')
-        assert self._launches(actions) == ['control.launch.py', 'ekf.launch.py', 'laser.launch.py']
+        assert self._launches(actions) == ['control.launch.py', 'navigation.launch.py', 'laser.launch.py']
 
     def test_lidar_off_skips_the_laser(self, tmp_path):
         actions = self._setup(tmp_path, 'lidar: false\n')

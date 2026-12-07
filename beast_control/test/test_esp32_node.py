@@ -16,6 +16,7 @@ from geometry_msgs.msg import TwistStamped
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float32MultiArray
+from std_srvs.srv import SetBool
 
 from beast_control import esp32_node
 from beast_control.esp32_node import Esp32Node, WheelOdometry, parse_feedback
@@ -282,3 +283,41 @@ class TestDiagnostics:
         node, _ = make_node()
         node._disconnect()
         assert self._statuses(node)['ESP32: serial'].level == DiagnosticStatus.ERROR
+
+
+# ── emergency stop ────────────────────────────────────────────────────────────
+
+class TestEmergencyStop:
+    def _call(self, node, engaged):
+        return node._estop_cb(SetBool.Request(data=engaged), SetBool.Response())
+
+    def test_engaging_stops_the_tracks_and_blocks_commands(self, make_node):
+        node, fake = make_node()
+        node._cmd_vel_cb(_twist(0.2, 0.0))
+        fake.lines.clear()
+        assert self._call(node, True).success
+        assert fake.lines == [{'T': 13, 'X': 0.0, 'Z': 0.0}]
+        node._cmd_vel_cb(_twist(0.2, 0.0))
+        assert fake.lines == [{'T': 13, 'X': 0.0, 'Z': 0.0}]
+
+    def test_releasing_accepts_commands_again(self, make_node):
+        node, fake = make_node()
+        self._call(node, True)
+        self._call(node, False)
+        fake.lines.clear()
+        node._cmd_vel_cb(_twist(0.2, 0.0))
+        assert fake.lines == [{'T': 13, 'X': 0.2, 'Z': 0.0}]
+
+    def test_diagnostics_show_the_state(self, make_node):
+        node, _ = make_node()
+        node._publish_diagnostics()
+        status = {s.name: s for s in node._diagnostics_pub.publish.call_args[0][0].status}
+        assert status['ESP32: emergency stop'].level == DiagnosticStatus.OK
+        self._call(node, True)
+        node._publish_diagnostics()
+        status = {s.name: s for s in node._diagnostics_pub.publish.call_args[0][0].status}
+        assert status['ESP32: emergency stop'].level == DiagnosticStatus.WARN
+
+    def test_service_exists(self, make_node):
+        node, _ = make_node()
+        assert 'emergency_stop' in [name.lstrip('/') for name, _ in node.get_service_names_and_types()]

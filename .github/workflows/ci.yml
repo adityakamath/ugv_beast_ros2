@@ -50,6 +50,12 @@ jobs:
             ros-${{ matrix.ros_distro }}-diagnostic-aggregator \
             ros-${{ matrix.ros_distro }}-diagnostic-msgs \
             ros-${{ matrix.ros_distro }}-joint-state-publisher \
+            ros-${{ matrix.ros_distro }}-joy \
+            ros-${{ matrix.ros_distro }}-joy-teleop \
+            ros-${{ matrix.ros_distro }}-navigation2 \
+            ros-${{ matrix.ros_distro }}-nav2-bringup \
+            ros-${{ matrix.ros_distro }}-slam-toolbox \
+            python3-pil \
             ros-${{ matrix.ros_distro }}-robot-localization \
             ros-${{ matrix.ros_distro }}-robot-state-publisher \
             ros-${{ matrix.ros_distro }}-tf2-ros \
@@ -72,9 +78,7 @@ jobs:
         run: |
           . /opt/ros/${{ matrix.ros_distro }}/setup.sh
           . install/setup.sh
-          pytest \
-            src/ugv_beast_ros2/beast_description/test \
-            src/ugv_beast_ros2/beast_control/test \
-            src/ugv_beast_ros2/beast_mujoco/test \
-            src/ugv_beast_ros2/beast_navigation/test \
-            src/ugv_beast_ros2/beast_bringup/test
+          # One run per package: several packages ship their own conftest.py
+          for package in beast_description beast_control beast_mujoco beast_navigation beast_bringup; do
+            pytest src/ugv_beast_ros2/$package/test || exit 1
+          done
