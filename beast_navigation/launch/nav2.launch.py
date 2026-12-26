@@ -45,11 +45,11 @@ Launch arguments:
 Invoked from navigation.launch.py.
 """
 
+import math
 import os
 import tempfile
 
 import yaml
-from beast_navigation.util_velocity_limits import velocity_overrides
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -64,7 +64,54 @@ from launch_ros.descriptions import ComposableNode, ParameterFile
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.utilities import make_namespace_absolute, prefix_namespace
 
+def velocity_overrides(teleop_path, params_path=None):
+    """Return per-node parameter overrides; reject missing or unsafe axis scales."""
+    with open(teleop_path) as stream:
+        config = yaml.safe_load(stream)
+    axes = config['/**/joy_teleop']['ros__parameters']['teleop']['axis_mappings']
+    limits = []
+    for name in ('twist-linear-x', 'twist-angular-z'):
+        scale = axes[name]['scale']
+        if isinstance(scale, bool) or not isinstance(scale, (int, float)):
+            raise ValueError(f'{name}.scale must be numeric')
+        if not math.isfinite(scale) or scale == 0:
+            raise ValueError(f'{name}.scale must be finite and nonzero')
+        if axes[name].get('offset', 0.0) != 0:
+            raise ValueError(f'{name}.offset must be zero for symmetric velocity limits')
+        limits.append(abs(float(scale)))
+    x, yaw = limits
+    plugin_ids = ['FollowPath']
+    spin = yaw
+    if params_path is not None:
+        with open(params_path) as stream:
+            document = yaml.safe_load(stream)
+        nav_params = document['/**/controller_server']['ros__parameters']
+        # a spin that stops late overshoots by (speed x latency): the params file may set the spin speed below the yaw limit
+        cap = ((document.get('/**/behavior_server') or {}).get('ros__parameters') or {}).get('max_rotational_vel')
+        if isinstance(cap, (int, float)) and not isinstance(cap, bool) and math.isfinite(cap) and cap > 0:
+            spin = min(yaw, float(cap))
+        plugin_ids = [plugin_id for plugin_id in nav_params['controller_plugins']
+                      if nav_params[plugin_id]['plugin'] == 'nav2_mppi_controller::MPPIController']
+        if not plugin_ids:
+            raise ValueError('params_file must configure an MPPI controller plugin')
+    controller_limits = {}
+    for plugin_id in plugin_ids:
+        controller_limits.update({
+            f'{plugin_id}.vx_max': x, f'{plugin_id}.vx_min': -x,
+            f'{plugin_id}.wz_max': yaw, f'{plugin_id}.wz_min': -yaw,
+        })
+    return {
+        'controller_server': controller_limits,
+        'behavior_server': {'max_rotational_vel': spin},
+        # the tracks cannot move sideways: the y entry of the smoother's [x, y, yaw] limits is zero
+        'velocity_smoother': {'max_velocity': [x, 0.0, yaw], 'min_velocity': [-x, 0.0, -yaw]},
+    }
+
+
 _VALID_LOG_LEVELS = {'info', 'debug', 'warn', 'error'}
+
+# A busy Pi misses the default 4 s heartbeat, and the manager then resets all of Nav2.
+_BOND_TIMEOUT_S = 20.0
 
 
 def _launch_arg_as_bool(context, name: str) -> bool:
@@ -252,17 +299,17 @@ def launch_setup(context, *args, **kwargs):
         dict(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              plugin='nav2_lifecycle_manager::LifecycleManager',
              name='lifecycle_manager_navigation',
-             parameters=[*base_params, {'autostart': autostart},
+             parameters=[*base_params, {'autostart': autostart, 'bond_timeout': _BOND_TIMEOUT_S},
                          {'node_names': lifecycle_nodes}], remappings=manager_remaps),
         dict(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              plugin='nav2_lifecycle_manager::LifecycleManager',
              name='lifecycle_manager_keepout_zone',
-             parameters=[{'autostart': autostart}, {'node_names': keepout_lifecycle_nodes}],
+             parameters=[{'autostart': autostart, 'bond_timeout': _BOND_TIMEOUT_S}, {'node_names': keepout_lifecycle_nodes}],
              remappings=manager_remaps),
         dict(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              plugin='nav2_lifecycle_manager::LifecycleManager',
              name='lifecycle_manager_speed_zone',
-             parameters=[{'autostart': autostart}, {'node_names': speed_lifecycle_nodes}],
+             parameters=[{'autostart': autostart, 'bond_timeout': _BOND_TIMEOUT_S}, {'node_names': speed_lifecycle_nodes}],
              remappings=manager_remaps),
     ]
 

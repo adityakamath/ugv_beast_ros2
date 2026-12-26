@@ -4,7 +4,7 @@
 [![CI](https://github.com/adityakamath/ugv_beast_ros2/actions/workflows/ci.yml/badge.svg)](https://github.com/adityakamath/ugv_beast_ros2/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-ROS 2 software stack for the Waveshare UGV Beast tracked robot with a Raspberry Pi 5. It provides the robot description with an optional LiDAR and camera, the interface to the robot's ESP32 control board (drive, IMU, encoders, battery), an EKF for the odometry, diagnostics, and a standalone MuJoCo simulation. Nav2, SLAM and the ROS side of the simulation are not implemented yet.
+ROS 2 software stack for the Waveshare UGV Beast tracked robot with a Raspberry Pi 5. It provides the robot description with an optional LiDAR and camera, the interface to the robot's ESP32 control board (drive, IMU, encoders, battery), an EKF for the odometry, diagnostics, and a standalone MuJoCo simulation. Autonomous exploration with SLAM and Nav2 runs in simulation; it has not been run on the robot.
 
 > [!NOTE]
 > **The `main` branch supports ROS 2 Lyrical only.**
@@ -110,12 +110,53 @@ The arguments for `beast.launch.py` (`--show-arguments` lists them all):
 | `hardware_config` | `beast_bringup/config/hardware.yaml` | Hardware profile; edit the default file or select another YAML |
 | `fusion_mode` | `base` | EKF inputs: `base` (wheel odometry + gyro) or `odom` (wheel odometry only; required when `imu` is `false`) |
 | `diagnostics` | `true` | Run the diagnostic aggregator that summarizes the control board and battery |
-| `mission` | `""` | Navigation: `map` (static map, no localization), `slam` or `amcl`; empty picks `slam` without `map_name`, `amcl` with it. With a LiDAR only |
+| `sim` | `false` | Run in MuJoCo in place of the ESP32 board and the LiDAR driver |
+| `scene` | `studio` | Simulation only: a scene in `beast_mujoco/mjcf/scenes`, an MJCF path, or `cyberwave` |
+| `mission` | `""` | `map` (SLAM mapping), `slam` (localize on a map) or `amcl`; empty picks `amcl` when `map_name` is set, else `map`. With a LiDAR only |
 | `map_name` | `""` | Subdirectory of `beast_navigation/maps/` to load |
 | `wp_loops` | `0` | Waypoint patrol passes; `0` loops forever |
 | `use_composition` | `false` | Load the Nav2 nodes into one container |
 | `use_sim_time` | `false` | Use `/clock` from a simulator instead of system time |
 | `namespace` | `""` | Robot namespace, e.g. `robot1`; see [Running with a namespace](#running-with-a-namespace) |
+
+### Driving with the keyboard
+
+Teleoperation goes through the collision monitor, as Nav2 goals do. Drive from a second terminal (or from a
+Cyberwave twin through the bridge below):
+
+```bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -p stamped:=true -r cmd_vel:=cmd_vel_teleop
+```
+
+### Simulated autonomous mapping
+
+MuJoCo stands in for the robot; the EKF, SLAM Toolbox, Nav2 and the velocity chain are the same as on the Beast. The default scene is `studio`; `scene:=cyberwave` is the room of the Cyberwave environment. With `CYBERWAVE_API_KEY`, `CYBERWAVE_TWIN_UUID` and `BEAST_ANCHOR` set, `sim_node` reads it at start and applies edits while running (`live_scene`, `scene_period`); only procedural primitives are taken, and the doorway is closed with a sill. Without them it uses the bundled copy `mjcf/scenes/cyberwave.xml`.
+
+```bash
+ros2 launch beast_bringup beast.launch.py sim:=true mission:=map
+```
+
+To explore and map, use `explore --run --return-home` of [ros2-skill](https://github.com/adityakamath/ros2-skill). If the launch log says `Aborting bringup` (seen on a loaded two-core machine), launch again.
+
+#### Cyberwave
+
+`cyberwave_bridge`, in the [`cyberwave_ros2_utils`](https://github.com/adityakamath/cyberwave_ros2_utils) package (clone it next to this repository), connects this stack to a Cyberwave twin. Run it instead of Cyberwave's UGV driver,
+not next to it.
+
+```bash
+pip install cyberwave==0.7.6                 # into the Python that runs ROS 2
+export CYBERWAVE_API_KEY=...                 # from your Cyberwave profile; keep it out of the repo
+export CYBERWAVE_TWIN_UUID=...               # the Beast twin in your environment
+ros2 launch beast_bringup beast.launch.py sim:=true mission:=map scene:=cyberwave
+ros2 launch cyberwave_ros2_utils cyberwave.launch.py use_sim_time:=true   # in a second terminal
+# on the real robot, next to the usual bringup and navigation:
+ros2 launch cyberwave_ros2_utils cyberwave.launch.py
+```
+
+The bridge takes `stop`, `upload_map`, `map_image` and the movement commands, and Nav2 `goto` goals. It sends
+the pose, the laser, the costmaps and the map to Cyberwave. The
+[`cyberwave_ros2_utils` README](https://github.com/adityakamath/cyberwave_ros2_utils) describes the chat interface
+and the setup.
 
 ### Driving
 

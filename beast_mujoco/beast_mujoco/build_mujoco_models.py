@@ -112,8 +112,11 @@ def add_visuals(spec, body, urdf, description):
     return poses
 
 
+CAMERA_FOVY = 100.0   # degrees; the 160-degree lens of the real camera is wider than a pinhole model can be
+
+
 def add_sensors(spec, body, poses, config, lidar):
-    """The IMU and the LiDAR's rangefinder ring, at their URDF frames."""
+    """The IMU, the front camera and the LiDAR's rangefinder ring, at their URDF frames."""
     if 'base_imu_link' in poses:
         pose = poses['base_imu_link']
         body.add_site(name='base_imu_link', pos=pose[:3, 3], quat=_quat(pose), size=[0.003] * 3)
@@ -121,6 +124,10 @@ def add_sensors(spec, body, poses, config, lidar):
                         objtype=mujoco.mjtObj.mjOBJ_SITE, objname='base_imu_link')
         spec.add_sensor(name='imu-gyro', type=mujoco.mjtSensor.mjSENS_GYRO,
                         objtype=mujoco.mjtObj.mjOBJ_SITE, objname='base_imu_link')
+    if 'front_camera_optical_frame' in poses:
+        # The URDF optical frame looks along +z with y down; a MuJoCo camera looks along -z with y up
+        pose = poses['front_camera_optical_frame'] @ np.diag([1.0, -1.0, -1.0, 1.0])
+        body.add_camera(name='front_camera', pos=pose[:3, 3], quat=_quat(pose), fovy=CAMERA_FOVY)
     if lidar and 'laser_frame' in poses:
         pose = poses['laser_frame']
         for degree in range(int(config['resolution'])):

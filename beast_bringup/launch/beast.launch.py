@@ -1,4 +1,5 @@
-"""Launch the Beast base and the assemblies selected in hardware.yaml."""
+"""Launch the Beast, real or simulated (sim:=true), with the assemblies selected in hardware.yaml.
+"""
 
 import importlib.util
 import os
@@ -59,6 +60,12 @@ def _launch_actions(context, prefix):
     _launch_arg_as_bool(context, 'use_composition')
     use_sim_time = LaunchConfiguration('use_sim_time').perform(context)
     _launch_arg_as_bool(context, 'use_sim_time')
+    sim = _launch_arg_as_bool(context, 'sim')
+    scene = LaunchConfiguration('scene').perform(context)
+    if sim:
+        if prefix:
+            raise RuntimeError("[beast.launch.py] sim:=true does not support a namespace.")
+        use_sim_time = 'true'
     mission = LaunchConfiguration('mission').perform(context)
     map_name = LaunchConfiguration('map_name').perform(context)
     wp_loops = LaunchConfiguration('wp_loops').perform(context)
@@ -73,6 +80,8 @@ def _launch_actions(context, prefix):
     # Checked here, before any process starts
     navigation = os.path.join(get_package_share_directory('beast_navigation'), 'launch')
     _load_launch_file(os.path.join(navigation, 'ekf.launch.py')).ekf_config(fusion_mode)
+    if sim and not hardware['lidar']:
+        raise RuntimeError("[beast.launch.py] sim:=true needs lidar: true in the hardware file.")
     if hardware['lidar']:
         _load_launch_file(os.path.join(navigation, 'slam.launch.py')).check_mission(mission, map_name)
 
@@ -89,6 +98,8 @@ def _launch_actions(context, prefix):
             'frame_prefix': prefix,
             'enable_odom_tf': 'false',  # the EKF publishes odom -> base_footprint
             'use_sim_time': use_sim_time,
+            'sim': str(sim).lower(),
+            'scene': scene,
         }),
     ]
     if hardware['lidar']:
@@ -102,11 +113,12 @@ def _launch_actions(context, prefix):
             'use_composition': use_composition,
             'frame_prefix': prefix,
         }))
-        actions.append(include('beast_bringup', 'laser.launch.py', {'frame_prefix': prefix}))
     else:
         # SLAM, Nav2 and the collision monitor need /scan; only the odometry EKF runs.
         actions.append(include('beast_navigation', 'ekf.launch.py', {
             'fusion_mode': fusion_mode, 'use_sim_time': use_sim_time, 'frame_prefix': prefix}))
+    if hardware['lidar'] and not sim:  # sim_node publishes /scan itself
+        actions.append(include('beast_bringup', 'laser.launch.py', {'frame_prefix': prefix}))
 
     if diagnostics:
         analyzer_file = os.path.join(
@@ -130,6 +142,11 @@ def generate_launch_description():
         DeclareLaunchArgument('fusion_mode', default_value='base',
                               description='EKF inputs: base (wheel odometry + gyro) or odom '
                                           '(wheel odometry only; required when imu is false)'),
+        DeclareLaunchArgument('sim', default_value='false',
+                              description='Run in MuJoCo in place of the ESP32 board and the LiDAR driver'),
+        DeclareLaunchArgument('scene', default_value='studio',
+                              description='sim only: a scene in beast_mujoco/mjcf/scenes, an MJCF path, or '
+                                          'cyberwave for the room of the Cyberwave environment'),
         DeclareLaunchArgument('mission', default_value='',
                               description='Navigation mission: map, slam or amcl; empty picks one from '
                                           'map_name. See beast_navigation/launch/slam.launch.py'),

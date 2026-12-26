@@ -59,7 +59,7 @@ def test_common_settings(name):
 
 def test_base_fuses_velocities_and_the_gyro():
     parameters = _parameters('ekf.yaml')
-    assert (parameters['odom0'], parameters['imu0']) == ('odom', 'imu/data_raw')
+    assert (parameters['odom0'], parameters['imu0']) == ('odom', 'imu/data')
     assert _fused(parameters, 'odom0') == {'vx', 'vyaw'}
     assert _fused(parameters, 'imu0') == {'vyaw'}
 
@@ -72,13 +72,15 @@ def test_odom_mode_has_no_imu():
 
 def test_inputs_are_what_esp32_node_publishes():
     source = (SOURCE.parent / 'beast_control/beast_control/esp32_node.py').read_text()
-    for topic in (_parameters('ekf.yaml')['odom0'], _parameters('ekf.yaml')['imu0']):
+    for topic in (_parameters('ekf.yaml')['odom0'], 'imu/data_raw'):
         assert f"'{topic}'" in source
+    filtered = (SOURCE / 'beast_navigation/gyro_bias_node.py').read_text()
+    assert f"'{_parameters('ekf.yaml')['imu0']}'" in filtered and "'imu/data_raw'" in filtered
 
 
 @pytest.mark.parametrize('prefix', ['', 'robot1/'])
 def test_frame_prefix_reaches_the_ekf(prefix):
-    (node,) = _setup(frame_prefix=prefix)
+    node, *_ = _setup(frame_prefix=prefix)
     overrides = {}
     for params in node._Node__parameters:
         if isinstance(params, dict):

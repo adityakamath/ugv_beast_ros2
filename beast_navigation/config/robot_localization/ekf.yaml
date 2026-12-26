@@ -30,8 +30,8 @@
     odom0_relative: false
     odom0_queue_size: 5
 
-    # Sensor 1: gyro from esp32_node (imu/data_raw); the raw IMU has no orientation, so only the yaw rate
-    imu0: imu/data_raw
+    # Sensor 1: the gyro; the raw IMU has no orientation, so only the yaw rate
+    imu0: imu/data  # imu/data_raw with the gyro bias removed (gyro_bias_node)
     imu0_config: [false, false, false,
                   false, false, false,
                   false, false, false,

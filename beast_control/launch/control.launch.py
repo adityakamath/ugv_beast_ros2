@@ -29,10 +29,14 @@ def launch_setup(context):
         'robot_description': ParameterValue(Command([xacro_cmd]), value_type=str)
     }
 
+    sim = LaunchConfiguration('sim').perform(context).strip().lower() in ('true', '1')
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context)
+    clock = {'use_sim_time': use_sim_time.lower() in ('true', '1')}
+
     robot_state_publisher = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
-        parameters=[robot_description, {'frame_prefix': prefix}],
+        parameters=[robot_description, {'frame_prefix': prefix}, clock],
         name='robot_state_publisher',
         output='both',
     )
@@ -43,6 +47,7 @@ def launch_setup(context):
         executable='joint_state_publisher',
         name='joint_state_publisher',
         output='both',
+        parameters=[clock],
     )
 
     # Drive, pan-tilt and LED commands out; IMU, odometry and battery in
@@ -62,8 +67,15 @@ def launch_setup(context):
         ],
     )
 
+    # In simulation MuJoCo stands in for the board and the LiDAR; it is the source of /clock
+    sim_node = Node(
+        package='beast_mujoco',
+        executable='sim_node',
+        output='both',
+        parameters=[{'scene': LaunchConfiguration('scene').perform(context), 'hardware_config': hardware_config}],
+    )
+
     pkg_ctrl = get_package_share_directory('beast_control')
-    use_sim_time = LaunchConfiguration('use_sim_time').perform(context)
     teleop_include = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([f'{pkg_ctrl}/launch/teleop.launch.py']),
         launch_arguments={
@@ -89,7 +101,8 @@ def launch_setup(context):
         ],
     )
 
-    return [robot_state_publisher, joint_state_publisher, esp32_node, teleop_include, control_support_node]
+    base = sim_node if sim else esp32_node
+    return [robot_state_publisher, joint_state_publisher, base, teleop_include, control_support_node]
 
 
 def generate_launch_description():
@@ -106,5 +119,8 @@ def generate_launch_description():
                               default_value=PathJoinSubstitution([
                                   FindPackageShare('beast_bringup'), 'config', 'hardware.yaml']),
                               description='Hardware profile YAML'),
+        DeclareLaunchArgument('sim', default_value='false',
+                              description='Run sim_node in place of esp32_node'),
+        DeclareLaunchArgument('scene', default_value='studio', description='sim only: MuJoCo scene'),
         OpaqueFunction(function=launch_setup),
     ])

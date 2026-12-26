@@ -1,7 +1,9 @@
 """Shared fixtures: models built from the shipped description with absolute mesh paths."""
+import os
 from pathlib import Path
 
-import mujoco
+os.environ.setdefault('MUJOCO_GL', 'egl')   # before mujoco loads
+import mujoco  # noqa: E402
 import pytest
 import yaml
 

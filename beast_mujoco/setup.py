@@ -21,6 +21,7 @@ setup(
     description='Beast MuJoCo simulation infrastructure without a ROS runtime requirement',
     entry_points={'console_scripts': [
         'build_mujoco_models = beast_mujoco.build_mujoco_models:main',
+        'sim_node = beast_mujoco.sim_node:main',
         'benchmark_mujoco = beast_mujoco.benchmark_mujoco:main',
     ]},
 )

@@ -16,7 +16,7 @@ Launch arguments:
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.actions import LifecycleNode
+from launch_ros.actions import LifecycleNode, Node
 from launch_ros.substitutions import FindPackageShare
 
 _EKF_CONFIGS = {
@@ -53,7 +53,7 @@ def launch_setup(context, *args, **kwargs):
     use_sim_time = _launch_arg_as_bool(context, 'use_sim_time')
     prefix = LaunchConfiguration('frame_prefix').perform(context)
 
-    return [
+    nodes = [
         LifecycleNode(
             namespace='',
             autostart=True,
@@ -75,6 +75,10 @@ def launch_setup(context, *args, **kwargs):
             remappings=[('/diagnostics', 'diagnostics')],
         ),
     ]
+    if fusion_mode == 'base':  # ekf.yaml fuses the bias-free imu/data
+        nodes.append(Node(package='beast_navigation', executable='gyro_bias_node', name='gyro_bias_node',
+                          output='log', parameters=[{'use_sim_time': use_sim_time}]))
+    return nodes
 
 
 def generate_launch_description():

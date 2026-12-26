@@ -12,7 +12,12 @@ import subprocess
 
 import pytest
 import yaml
-from beast_navigation.util_velocity_limits import velocity_overrides
+
+_spec = importlib.util.spec_from_file_location(
+    'nav2_launch_config', os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'launch/nav2.launch.py'))
+_nav2_launch = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_nav2_launch)
+velocity_overrides = _nav2_launch.velocity_overrides
 
 _PKG_SRC = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 _CFG_NAV2 = os.path.join(_PKG_SRC, 'config', 'nav2')
@@ -63,6 +68,14 @@ class TestNav2Yaml:
         local = self.cfg['/**/local_costmap']['local_costmap']['ros__parameters']['robot_radius']
         global_ = self.cfg['/**/global_costmap']['global_costmap']['ros__parameters']['robot_radius']
         assert local > 0 and global_ > 0
+
+    def test_collision_polygon_has_static_points_covering_the_robot(self):
+        # Without static points the monitor cannot be configured again after a cleanup.
+        poly = self.cfg['/**/collision_monitor']['ros__parameters']['FootprintApproach']
+        points = yaml.safe_load(poly['points'])
+        radius = self.cfg['/**/local_costmap']['local_costmap']['ros__parameters']['robot_radius']
+        assert len(points) >= 3
+        assert all(max(abs(x), abs(y)) >= radius for x, y in points)
 
     def test_inflation_covers_the_circular_robot(self):
         # Nav2's circular collision checks use inflated center-cell costs. If the

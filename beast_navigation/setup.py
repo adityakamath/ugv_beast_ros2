@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'nav2_target_node = beast_navigation.nav2_target_node:main',
+            'gyro_bias_node = beast_navigation.gyro_bias_node:main',
             'map_saver_node = beast_navigation.map_saver_node:main',
             'waypoint_recorder_node = beast_navigation.waypoint_recorder_node:main',
         ],

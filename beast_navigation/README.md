@@ -13,7 +13,7 @@ Navigation for the Beast: sensor fusion, mapping, localization, path planning an
 | `config/robot_localization/` | EKF settings, one file per fusion mode |
 | `config/nav2/` | Nav2 (`nav2.yaml`), AMCL, slam_toolbox, map saver, waypoint recorder and Nav2 target settings |
 | `beast_navigation/` | `map_saver_node`, `waypoint_recorder_node` and `nav2_target_node` |
-| `beast_navigation/util_velocity_limits.py` | Derives the Nav2 speed limits (MPPI, behavior server, velocity smoother) from the joystick axis scales in `beast_control`'s `base_teleop.yaml`, so teleop and Nav2 share one set of numbers |
+| `velocity_overrides` in `launch/nav2.launch.py` | Derives the Nav2 speed limits (MPPI, behavior server, velocity smoother) from the joystick axis scales in `beast_control`'s `base_teleop.yaml`, so teleop and Nav2 share one set of numbers |
 | `beast_navigation/util_tf_on_demand.py` | `lookup_transform()`: one `map` <- `base_footprint` lookup through a short-lived TF listener, used by the map saver and waypoint recorder |
 | `maps/` | Saved maps, one folder each (not committed) |
 
@@ -78,7 +78,7 @@ Saving a map (the `/save_map` service, bound to the Back button) writes a timest
 ```mermaid
 flowchart LR
     W["wheel odometry<br/>/odom"] --> EKF["EKF<br/>robot_localization"]
-    I["gyro<br/>/imu/data_raw"] --> EKF
+    I["gyro<br/>/imu/data_raw"] --> GB["gyro_bias_node<br/>removes the bias"] -->|"/imu/data"| EKF
     EKF -->|"odom -> base_footprint TF<br/>/odometry/filtered"| N2["Nav2<br/>planner, MPPI, velocity smoother"]
     L["LiDAR /scan"] --> SL["slam_toolbox or AMCL"]
     SL -->|"map -> odom TF"| N2
